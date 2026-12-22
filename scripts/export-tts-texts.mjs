@@ -99,10 +99,29 @@ const readGame = (slug) => fs.readFileSync(path.join(root, slug, 'index.html'), 
     }
     if (w.read) addPhrase(`Đúng rồi! Đây là ${w.read}! Bé giỏi quá!`);
   }
+  for (let s = 10; s <= 100; s += 10) {
+    addPhrase(`Hoàn thành rồi! Bé được ${s} điểm! Bé giỏi quá!`);
+  }
 }
 
 // 6. gio-nao-roi
-addPhrase('Đồng hồ đang chỉ mấy giờ?');
+{
+  addPhrase('Đồng hồ đang chỉ mấy giờ?');
+  const fmtNice = (h, m) => {
+    if (m === 0) return `${h} giờ đúng`;
+    if (m === 30) return `${h} giờ rưỡi`;
+    return `${h} giờ ${String(m).padStart(2, '0')} phút`;
+  };
+  for (let h = 1; h <= 12; h += 1) {
+    for (const m of [0, 15, 30, 45]) {
+      const ans = fmtNice(h, m);
+      addPhrase(`Đúng rồi! Bây giờ là ${ans}!`);
+      addPhrase(`Chưa đúng rồi. Đáp án là ${ans}.`);
+    }
+  }
+  addPhrase('Bé lên cấp 2!');
+  addPhrase('Bé lên cấp 3!');
+}
 
 // 7. hinh-vui
 {
@@ -180,18 +199,51 @@ addPhrase('Đồng hồ đang chỉ mấy giờ?');
   for (const s of extractConstArray(h, 'GENTLE')) addPhrase(s);
 }
 
-const items = [];
-const manifest = {};
-let idx = 1;
-for (const [norm, text] of phraseMap.entries()) {
-  const key = `sc-${String(idx).padStart(4, '0')}`;
-  idx += 1;
-  items.push({ key, text });
-  manifest[norm] = key;
+// 14. phep-tinh-nhanh (câu tĩnh lên cấp & lời khen; phép tính động dùng Capacitor TTS fallback)
+{
+  [
+    'Tuyệt vời! Bé lên cấp 2!',
+    'Tuyệt vời! Bé lên cấp 3!',
+    'Tuyệt vời! Bé lên cấp 4!',
+    'Giỏi lắm!',
+    'Tuyệt vời!',
+  ].forEach(addPhrase);
 }
+
+const manifestPath = path.join(root, 'shared', 'tts-manifest.json');
+let existingManifest = {};
+try {
+  if (fs.existsSync(manifestPath)) {
+    existingManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) || {};
+  }
+} catch {
+  existingManifest = {};
+}
+
+let maxIdx = 0;
+for (const k of Object.values(existingManifest)) {
+  const m = /^sc-(\d+)$/.exec(String(k));
+  if (m) maxIdx = Math.max(maxIdx, Number(m[1]));
+}
+
+const items = [];
+const manifest = { ...existingManifest };
+const added = [];
+
+for (const [norm, text] of phraseMap.entries()) {
+  let key = existingManifest[norm];
+  if (!key) {
+    maxIdx += 1;
+    key = `sc-${String(maxIdx).padStart(4, '0')}`;
+    manifest[norm] = key;
+    added.push({ key, text });
+  }
+  items.push({ key, text });
+}
+items.sort((a, b) => a.key.localeCompare(b.key));
 
 fs.mkdirSync(path.join(root, '.tmp-audio'), { recursive: true });
 fs.mkdirSync(path.join(root, 'shared'), { recursive: true });
 fs.writeFileSync(path.join(root, '.tmp-audio', 'tts-texts.json'), JSON.stringify(items, null, 2), 'utf-8');
-fs.writeFileSync(path.join(root, 'shared', 'tts-manifest.json'), JSON.stringify(manifest, null, 2), 'utf-8');
-console.log(`Exported ${items.length} unique Star Catch Vietnamese phrases -> shared/tts-manifest.json`);
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
+console.log(`Exported ${items.length} unique Star Catch Vietnamese phrases (${added.length} new) -> shared/tts-manifest.json`);

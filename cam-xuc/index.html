@@ -300,7 +300,7 @@
       appearance: none;
       border: none;
       background: linear-gradient(180deg, #7ad9ff 0%, #4fbef5 100%);
-      color: #fff;
+      color: #0b3b5c;
       font-family: inherit;
       font-size: 1.15rem;
       font-weight: 900;
@@ -311,7 +311,6 @@
       box-shadow: 0 6px 0 #3aa6da, 0 14px 24px rgba(79, 190, 245, 0.25);
       cursor: pointer;
       touch-action: manipulation;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
     .next-btn:active {
       transform: translateY(3px);
@@ -364,7 +363,7 @@
       .option { min-height: 180px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="app">
@@ -420,11 +419,13 @@
       ];
 
       var STORAGE_KEY = 'cam-xuc-best-v1';
+      var MUTE_KEY = 'star-catch-muted-v1';
       var score = 0;
       var best = 0;
       var current = null;
       var locked = false;
       var soundOn = true;
+      var hasUserGesture = false;
       var audioCtx = null;
       var lastQuestionId = null;
       var roundId = 0;
@@ -547,12 +548,30 @@
         } catch (e) {
           best = 0;
         }
+        try {
+          soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+        } catch (e) {
+          soundOn = true;
+        }
+        updateMuteUI();
       }
 
       function saveBest() {
         try {
           localStorage.setItem(STORAGE_KEY, String(best));
         } catch (e) {}
+      }
+
+      function saveMute() {
+        try {
+          localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1');
+        } catch (e) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = soundOn ? '🔊' : '🔇';
+        muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
       }
 
       function shuffle(arr) {
@@ -597,7 +616,7 @@
       }
 
       function clearRoundTimers() {
-        clearTimeout(nextTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
         nextTimer = null;
         clearTimeout(starsTimer);
         starsTimer = null;
@@ -628,12 +647,18 @@
           btn.setAttribute('data-id', opt.id);
           btn.setAttribute('aria-label', 'Cảm xúc ' + opt.label);
           btn.textContent = opt.emoji;
-          btn.addEventListener('click', function () { handleAnswer(opt, btn, myRound); });
-          btn.addEventListener('pointerdown', function () { ensureAudio(); }, { passive: true });
+          btn.addEventListener('click', function () {
+            hasUserGesture = true;
+            handleAnswer(opt, btn, myRound);
+          });
+          btn.addEventListener('pointerdown', function () {
+            hasUserGesture = true;
+            ensureAudio();
+          }, { passive: true });
           optionsEl.appendChild(btn);
         });
 
-        if (shouldSpeak !== false) {
+        if (shouldSpeak || hasUserGesture) {
           speak(current.question);
         }
       }
@@ -691,7 +716,7 @@
 
           nextBtn.classList.remove('hidden');
           nextBtn.disabled = false;
-          clearTimeout(nextTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
           nextTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               renderQuestion(true);
@@ -713,12 +738,14 @@
       }
 
       nextBtn.addEventListener('click', function () {
+        hasUserGesture = true;
         ensureAudio();
         playTap();
         renderQuestion(true);
       });
 
       replayBtn.addEventListener('click', function () {
+        hasUserGesture = true;
         ensureAudio();
         playTap();
         if (current) {
@@ -727,10 +754,10 @@
       });
 
       muteBtn.addEventListener('click', function () {
+        hasUserGesture = true;
         soundOn = !soundOn;
-        muteBtn.textContent = soundOn ? '🔊' : '🔇';
-        muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-        muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+        saveMute();
+        updateMuteUI();
         if (!soundOn) {
           clearSfxTimers();
           stopSpeech();
@@ -743,11 +770,16 @@
         }
       });
 
+      document.addEventListener('pointerdown', function () {
+        hasUserGesture = true;
+        ensureAudio();
+      }, { once: true, passive: true });
+
       function init() {
         loadBest();
         bestEl.textContent = String(best);
         scoreEl.textContent = String(score);
-        renderQuestion(true);
+        renderQuestion(false);
       }
 
       if (document.readyState === 'loading') {

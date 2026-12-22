@@ -134,7 +134,8 @@
       color: #555592;
       border-radius: 999px;
       padding: 7px 13px;
-      min-height: 40px;
+      min-height: 44px;
+      min-width: 44px;
       font-size: 14px;
       font-weight: 900;
       cursor: pointer;
@@ -383,14 +384,14 @@
       .app { padding: 10px 10px 14px; gap: 8px; }
       .back { padding: 7px 10px; font-size: 13.5px; }
       .pill { padding: 6px 9px; font-size: 13px; }
-      .group-btn { padding: 6px 10px; font-size: 13px; min-height: 36px; }
+      .group-btn { padding: 6px 10px; font-size: 13px; min-height: 44px; min-width: 44px; }
       .card { padding: 12px 10px 10px; border-radius: 22px; }
       .answers { gap: 10px; }
       .answer { min-height: 94px; border-radius: 20px; padding: 12px 6px; }
       .hero { gap: 10px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="app">
@@ -473,7 +474,7 @@
         { ch: 'U', emoji: '☂️', en: 'Umbrella',  vi: 'Chiếc ô',      group: 'ou' },
         { ch: 'V', emoji: '🎻', en: 'Violin',    vi: 'Đàn vĩ cầm',   group: 'vz' },
         { ch: 'W', emoji: '🐳', en: 'Whale',     vi: 'Cá voi',       group: 'vz' },
-        { ch: 'X', emoji: '🎄', en: 'Xmas tree', vi: 'Cây thông',    group: 'vz' },
+        { ch: 'X', emoji: '🎹', en: 'Xylophone', vi: 'Đàn mộc cầm', group: 'vz' },
         { ch: 'Y', emoji: '💛', en: 'Yellow',    vi: 'Màu vàng',     group: 'vz' },
         { ch: 'Z', emoji: '🦓', en: 'Zebra',     vi: 'Ngựa vằn',     group: 'vz' }
       ];
@@ -611,6 +612,37 @@
         } catch (e) {}
       }
 
+      function speakPraiseAndWord(praise, item) {
+        if (muted || !item) return;
+        if (!praise) {
+          speakWordEn(item);
+          return;
+        }
+        speakId += 1;
+        var mySpeak = speakId;
+        try {
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          var uVi = new SpeechSynthesisUtterance(praise);
+          uVi.lang = 'vi-VN';
+          uVi.rate = 0.94;
+          var viVoice = findVoice('vi');
+          if (viVoice) uVi.voice = viVoice;
+          uVi.onend = function () {
+            if (muted || mySpeak !== speakId) return;
+            try {
+              var uEn = new SpeechSynthesisUtterance(item.ch + ', ' + item.en);
+              uEn.lang = 'en-US';
+              uEn.rate = 0.85;
+              var enVoice = findVoice('en');
+              if (enVoice) uEn.voice = enVoice;
+              window.speechSynthesis.speak(uEn);
+            } catch (e) {}
+          };
+          window.speechSynthesis.speak(uVi);
+        } catch (e) {}
+      }
+
       function ensureAudio() {
         if (muted) return null;
         try {
@@ -745,7 +777,7 @@
       }
 
       function renderRound(shouldSpeak) {
-        clearTimeout(nextRoundTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
         nextRoundTimer = null;
         roundId += 1;
         var myRound = roundId;
@@ -800,7 +832,7 @@
           renderStars();
           var praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
           setMessage(praise, 'good');
-          speakWordEn(current.target);
+          speakPraiseAndWord(praise, current.target);
 
           var buttons = answersEl.querySelectorAll('.answer');
           for (var i = 0; i < buttons.length; i++) {
@@ -815,7 +847,7 @@
           var y = (e && typeof e.clientY === 'number' && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
           spawnConfetti(x, y);
 
-          clearTimeout(nextRoundTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
           nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               renderRound(true);

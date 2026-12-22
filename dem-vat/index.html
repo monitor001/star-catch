@@ -335,7 +335,7 @@
       .action-btn { padding: 10px 15px; font-size: 0.98rem; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <main class="app">
@@ -621,7 +621,7 @@
       }
 
       function renderRound(shouldSpeak) {
-        clearTimeout(nextRoundTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
         nextRoundTimer = null;
         roundId += 1;
         const myRound = roundId;
@@ -725,7 +725,7 @@
           celebrateItems();
           showStars();
           speak('Giỏi lắm! Có ' + currentAnswer + ' ' + currentItem.name + '.');
-          clearTimeout(nextRoundTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
           nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               renderRound(true);

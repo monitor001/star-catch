@@ -243,7 +243,7 @@
       .riddle { min-height: 74px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="wrap">
@@ -455,7 +455,7 @@
   }
 
   function buildRound(shouldSpeak, customMsg) {
-    clearTimeout(nextRoundTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
     nextRoundTimer = null;
     locked = false;
     roundId += 1;
@@ -516,7 +516,7 @@
       speak('Đúng rồi! Đó là ' + target.name + '.');
       const r = btn.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2);
-      clearTimeout(nextRoundTimer);
+      (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
       nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
         if (myRound === roundId) buildRound(true);
       }, 1600);

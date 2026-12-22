@@ -92,6 +92,8 @@
       color: #f7f7ff;
       text-decoration: none;
       padding: 8px 12px;
+      min-width: 44px;
+      min-height: 44px;
       border-radius: 999px;
       font: inherit;
       font-size: 14px;
@@ -242,7 +244,7 @@
       .hud { padding: 10px 10px; gap: 6px; }
       .hud-left, .hud-right { gap: 6px; }
       .pill { padding: 7px 10px; font-size: 12px; }
-      .hud-action { padding: 7px 10px; font-size: 12px; }
+      .hud-action { padding: 7px 10px; font-size: 12px; min-width: 44px; min-height: 44px; }
       .card { padding: 24px 18px 20px; }
       .rules { font-size: 14px; padding: 14px 14px; }
     }
@@ -261,6 +263,7 @@
       <div class="hud-right">
         <div class="pill"><span class="label">Mạng</span><span class="lives" id="lives">❤❤❤</span></div>
         <button class="hud-action hidden" id="pauseBtn" type="button" aria-label="Tạm dừng">⏸</button>
+        <button class="hud-action" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
       </div>
     </div>
 
@@ -321,6 +324,17 @@
       const resumeBtn = document.getElementById('resumeBtn');
       const pauseRestartBtn = document.getElementById('pauseRestartBtn');
       const pauseBtn = document.getElementById('pauseBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const MUTE_KEY = 'star-catch-muted-v1';
+      let muted = false;
+      try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+      function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+      function updateMuteUI() {
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+      }
+      updateMuteUI();
       const restartBtn = document.getElementById('restartBtn');
       const finalScoreEl = document.getElementById('finalScore');
       const finalBestLine = document.getElementById('finalBestLine');
@@ -498,6 +512,7 @@
       }
 
       function playTone(freq, duration, type, volume, delay) {
+        if (muted) return;
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
@@ -589,6 +604,11 @@
       pauseRestartBtn.addEventListener('click', startGame);
       resumeBtn.addEventListener('click', () => setPaused(false));
       pauseBtn.addEventListener('click', () => setPaused(!paused));
+      muteBtn.addEventListener('click', () => {
+        muted = !muted;
+        saveMute();
+        updateMuteUI();
+      });
 
       // Input
       let pointerDown = false;

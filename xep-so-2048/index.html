@@ -14,6 +14,8 @@
     .pill{background:#bbada0;color:#fff;padding:8px 14px;border-radius:12px;font-weight:800;min-width:96px}
     .pill span{display:block;font-size:11px;opacity:.85;font-weight:700}
     .pill b{font-size:22px}
+    .muteBtn{background:#8f7a66;color:#fff;border:none;padding:8px 14px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;font:inherit;font-size:20px;font-weight:800;cursor:pointer;touch-action:manipulation}
+    .muteBtn:hover{filter:brightness(1.06)}
     .boardWrap{background:#bbada0;padding:10px;border-radius:18px;max-width:420px;margin:0 auto;box-shadow:0 14px 30px #0002;touch-action:none;user-select:none}
     .board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;aspect-ratio:1/1;touch-action:none}
     .cell{background:#cdc1b4;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(24px,6vw,38px);color:#776e65;user-select:none}
@@ -38,6 +40,7 @@
     <div class="hud">
       <div class="pill"><span>ĐIỂM</span><b id="score">0</b></div>
       <div class="pill"><span>KỶ LỤC</span><b id="best">0</b></div>
+      <button class="muteBtn" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
     </div>
     <div class="boardWrap" id="boardWrap">
       <div class="board" id="board"></div>
@@ -55,6 +58,7 @@
   const boardEl = document.getElementById('board');
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
+  const muteBtn = document.getElementById('muteBtn');
   const msgEl = document.getElementById('msg');
   const newBtn = document.getElementById('newGame');
 
@@ -69,8 +73,26 @@
   let best = loadBest();
   bestEl.textContent = best;
 
+  const MUTE_KEY = 'star-catch-muted-v1';
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+  function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+  function updateMuteUI() {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+  }
+  updateMuteUI();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    saveMute();
+    updateMuteUI();
+    if (!muted) ensureAudio();
+  });
+
   let audioCtx = null;
   function ensureAudio() {
+    if (muted) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -80,6 +102,7 @@
     } catch (_) { return null; }
   }
   function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    if (muted) return;
     try {
       const c = ensureAudio();
       if (!c) return;

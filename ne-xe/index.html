@@ -11,8 +11,10 @@
     h1{margin:0 0 2px;font-size:clamp(22px,5.5vw,34px);line-height:1.1;color:#dff1ff}
     .sub{margin:0 0 6px;color:#bfd3e6;font-size:13px}
     .hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
-    .pill{background:#ffffff14;border:1px solid #ffffff28;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px}
+    .pill{background:#ffffff14;border:1px solid #ffffff28;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px}
     .pill b{color:#ffd36f}
+    .muteBtn{background:#ffffff1a;border:1px solid #ffffff35;color:#f4f8ff;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+    .muteBtn:hover{background:#ffffff2b}
     .stage{position:relative;width:100%;max-width:520px;margin:0 auto}
     canvas{width:min(100%,max(180px,calc((100dvh - 205px) * 2 / 3)));max-width:520px;height:auto;aspect-ratio:2 / 3;display:block;margin:0 auto;border-radius:18px;border:2px solid #ffffff2a;box-shadow:0 16px 40px #0008;background:#3a3f47;touch-action:none}
     .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -39,6 +41,7 @@
       <div class="pill">Điểm: <b id="score">0</b></div>
       <div class="pill">Kỷ lục: <b id="best">0</b></div>
       <div class="pill">Tốc độ: <b id="speed">1.0x</b></div>
+      <button class="muteBtn" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
     </div>
     <div class="stage">
       <canvas id="c" width="540" height="810"></canvas>
@@ -63,6 +66,7 @@
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
   const speedEl = document.getElementById('speed');
+  const muteBtn = document.getElementById('muteBtn');
   const overlay = document.getElementById('overlay');
   const ovTitle = document.getElementById('ovTitle');
   const ovText = document.getElementById('ovText');
@@ -80,8 +84,26 @@
   let best = loadBest();
   bestEl.textContent = best;
 
+  const MUTE_KEY = 'star-catch-muted-v1';
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+  function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+  function updateMuteUI() {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+  }
+  updateMuteUI();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    saveMute();
+    updateMuteUI();
+    if (!muted) ensureAudio();
+  });
+
   let audioCtx = null;
   function ensureAudio() {
+    if (muted) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -91,6 +113,7 @@
     } catch (_) { return null; }
   }
   function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    if (muted) return;
     try {
       const c = ensureAudio();
       if (!c) return;

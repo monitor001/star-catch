@@ -323,7 +323,7 @@
       .choice { min-height: 96px; font-size: clamp(2.2rem, 11vw, 3rem); border-radius: 20px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <main class="app">
@@ -378,8 +378,10 @@
       var sameModeStreak = 0;
       var lastTripleKey = '';
       var numbers = [];
+      var MUTE_KEY = 'star-catch-muted-v1';
       var locked = false;
       var soundOn = true;
+      var hasUserGesture = false;
       var audioCtx = null;
       var nextTimer = null;
 
@@ -419,12 +421,30 @@
           best = 0;
         }
         bestEl.textContent = String(best);
+        try {
+          soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+        } catch (e) {
+          soundOn = true;
+        }
+        updateMuteUI();
       }
 
       function saveBest() {
         try {
           localStorage.setItem(STORAGE_KEY, String(best));
         } catch (e) {}
+      }
+
+      function saveMute() {
+        try {
+          localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1');
+        } catch (e) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = soundOn ? '🔊' : '🔇';
+        muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
       }
 
       function stopSpeech() {
@@ -608,7 +628,7 @@
       }
 
       function nextRound(shouldSpeak) {
-        clearTimeout(nextTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
         nextTimer = null;
         roundId += 1;
         locked = false;
@@ -616,7 +636,7 @@
         setQuestion();
         renderChoices();
         setFeedback('Bé chọn số nào nhé? 👆', '');
-        if (shouldSpeak !== false) {
+        if (shouldSpeak || hasUserGesture) {
           speak(getQuestionSpeech());
         }
       }
@@ -647,7 +667,7 @@
           spawnStars();
           soundCorrect();
           speak(praise.speech);
-          clearTimeout(nextTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
           nextTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               nextRound(true);
@@ -672,20 +692,22 @@
           if (!btn || !choicesWrap.contains(btn)) return;
           var idx = parseInt(btn.getAttribute('data-index'), 10);
           if (isNaN(idx)) return;
+          hasUserGesture = true;
           handleChoice(idx);
         });
 
         replayBtn.addEventListener('click', function () {
+          hasUserGesture = true;
           ensureAudio();
           soundTap();
           speak(getQuestionSpeech());
         });
 
         muteBtn.addEventListener('click', function () {
+          hasUserGesture = true;
           soundOn = !soundOn;
-          muteBtn.textContent = soundOn ? '🔊' : '🔇';
-          muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-          muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+          saveMute();
+          updateMuteUI();
           if (!soundOn) {
             stopSpeech();
           } else {
@@ -699,6 +721,7 @@
 
         ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach(function (evt) {
           document.addEventListener(evt, function once() {
+            hasUserGesture = true;
             ensureAudio();
           }, { once: true, passive: true });
         });
@@ -707,7 +730,7 @@
       function init() {
         loadBest();
         bindEvents();
-        nextRound(true);
+        nextRound(false);
         setFeedback('Chạm vào số đúng nha! 👆', '');
       }
 

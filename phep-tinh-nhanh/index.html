@@ -150,7 +150,7 @@
       .ans { min-height: 58px; padding: 10px 8px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="wrap">
@@ -210,10 +210,27 @@
   let current = null;
   let locked = false;
   let soundOn = true;
+  let hasUserGesture = false;
   let audioCtx = null;
   let nextTimer = null;
   let roundId = 0;
   let lastQuestionText = '';
+
+  const MUTE_KEY = 'star-catch-muted-v1';
+  try {
+    soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+  } catch (_) {
+    soundOn = true;
+  }
+  function saveMute() {
+    try { localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1'); } catch (_) {}
+  }
+  function updateMuteUI() {
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+  }
+  updateMuteUI();
 
   function saveBest() {
     try {
@@ -394,7 +411,7 @@
   }
 
   function render(shouldSpeak = true) {
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = null;
     roundId += 1;
     const myRound = roundId;
@@ -410,10 +427,13 @@
       btn.type = 'button';
       btn.className = 'ans';
       btn.textContent = String(v);
-      btn.addEventListener('click', () => pick(btn, v, myRound));
+      btn.addEventListener('click', () => {
+        hasUserGesture = true;
+        pick(btn, v, myRound);
+      });
       answersEl.appendChild(btn);
     });
-    if (shouldSpeak) {
+    if (shouldSpeak || hasUserGesture) {
       speak(current.speech);
     }
   }
@@ -444,6 +464,7 @@
         delayMs = 1400;
       } else {
         sfx.good();
+        speak(msg);
       }
       if (score > best) {
         best = score;
@@ -461,7 +482,7 @@
 
     scoreEl.textContent = String(score);
     levelEl.textContent = String(level);
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
       if (myRound === roundId) {
         render(true);
@@ -470,14 +491,16 @@
   }
 
   nextBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = null;
     render(true);
   });
 
   replayBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
     if (current) {
@@ -486,10 +509,10 @@
   });
 
   muteBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     soundOn = !soundOn;
-    muteBtn.textContent = soundOn ? '🔊' : '🔇';
-    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    saveMute();
+    updateMuteUI();
     if (!soundOn) {
       stopSpeech();
     } else {
@@ -501,7 +524,12 @@
     }
   });
 
-  render(true);
+  document.addEventListener('pointerdown', () => {
+    hasUserGesture = true;
+    ensureAudio();
+  }, { once: true, passive: true });
+
+  render(false);
 })();
 </script>
 </body>

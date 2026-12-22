@@ -171,7 +171,8 @@
       background: #fff;
       color: #4e6483;
       box-shadow: 0 6px 14px rgba(43,58,85,.08);
-      min-height: 42px;
+      min-height: 44px;
+      min-width: 44px;
       touch-action: manipulation;
       font-family: inherit;
     }
@@ -281,7 +282,7 @@
     }
     .btn-next {
       background: linear-gradient(180deg, #8ee7b3, #48bd7c);
-      color: #fff;
+      color: #08381e;
     }
     .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
     .piece { position: absolute; top: -20px; width: 14px; height: 18px; border-radius: 4px; animation: fall linear forwards; opacity: .95; }
@@ -307,10 +308,10 @@
       .back { padding: 7px 10px; font-size: 13.5px; }
       .pill { padding: 7px 9px; font-size: 13px; }
       .choice { min-height: 120px; padding: 10px 6px; }
-      .topic { font-size: 13px; padding: 7px 10px; min-height: 38px; }
+      .topic { font-size: 13px; padding: 7px 10px; min-height: 44px; min-width: 44px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <main class="app">
@@ -684,7 +685,7 @@
       }
 
       function newRound(shouldSpeak) {
-        clearTimeout(nextRoundTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
         nextRoundTimer = null;
         roundId += 1;
         const myRound = roundId;
@@ -775,7 +776,7 @@
           sfx.good();
           celebrate();
           speak(praise);
-          clearTimeout(nextRoundTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
           nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) newRound(true);
           }, 1350);

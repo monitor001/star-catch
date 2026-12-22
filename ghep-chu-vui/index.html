@@ -174,7 +174,7 @@
       .emoji { font-size: 58px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="wrap">
@@ -258,11 +258,28 @@
   let picked = [];
   let locked = false;
   let soundOn = true;
+  let hasUserGesture = false;
   let audioCtx = null;
   let nextTimer = null;
   let wrongTimer = null;
   let roundTimer = null;
   let wordToken = 0;
+
+  const MUTE_KEY = 'star-catch-muted-v1';
+  try {
+    soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+  } catch (_) {
+    soundOn = true;
+  }
+  function saveMute() {
+    try { localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1'); } catch (_) {}
+  }
+  function updateMuteUI() {
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+  }
+  updateMuteUI();
 
   function saveBest() {
     try {
@@ -271,11 +288,11 @@
   }
 
   function clearTimers() {
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = null;
     clearTimeout(wrongTimer);
     wrongTimer = null;
-    clearTimeout(roundTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(roundTimer);
     roundTimer = null;
   }
 
@@ -407,7 +424,7 @@
     msgEl.style.color = '#7a4a3a';
     render();
 
-    if (shouldSpeak) {
+    if (shouldSpeak || hasUserGesture) {
       speak('Bé hãy ghép từ nhé! Gợi ý: ' + current.hint);
     }
   }
@@ -426,6 +443,7 @@
       if (item) {
         slotBtn.setAttribute('aria-label', 'Bỏ chữ ' + item.ch);
         slotBtn.addEventListener('click', () => {
+          hasUserGesture = true;
           if (locked) return;
           ensureAudio();
           picked.splice(i, 1);
@@ -447,6 +465,7 @@
       b.disabled = isUsed || locked;
       b.setAttribute('aria-label', 'Chọn chữ ' + obj.ch);
       b.addEventListener('click', () => {
+        hasUserGesture = true;
         if (locked) return;
         ensureAudio();
         if (picked.some(p => p.id === obj.id)) return;
@@ -515,6 +534,7 @@
   }
 
   clearBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     if (locked && !wrongTimer) return;
     clearTimeout(wrongTimer);
@@ -528,6 +548,7 @@
   });
 
   nextBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
     clearTimers();
@@ -536,6 +557,7 @@
   });
 
   replayBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
     if (current) {
@@ -544,10 +566,10 @@
   });
 
   muteBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     soundOn = !soundOn;
-    muteBtn.textContent = soundOn ? '🔊' : '🔇';
-    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    saveMute();
+    updateMuteUI();
     if (!soundOn) {
       stopSpeech();
     } else {
@@ -559,7 +581,12 @@
     }
   });
 
-  startRound(true);
+  document.addEventListener('pointerdown', () => {
+    hasUserGesture = true;
+    ensureAudio();
+  }, { once: true, passive: true });
+
+  startRound(false);
 })();
 </script>
 </body>

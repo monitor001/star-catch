@@ -334,7 +334,7 @@
     }
     .ctrl-btn.next {
       background: linear-gradient(180deg, #7fd7ff, #5bb6ff);
-      color: #fff;
+      color: #0b3b5c;
       box-shadow: 0 10px 20px rgba(91,182,255,0.32);
     }
 
@@ -381,7 +381,7 @@
       }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="app">
@@ -708,7 +708,7 @@
       }
 
       function startRound(prevId, shouldSpeak, customMsg) {
-        clearTimeout(nextRoundTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
         nextRoundTimer = null;
         roundId += 1;
         var myRound = roundId;
@@ -831,7 +831,7 @@
             }
           }
 
-          clearTimeout(nextRoundTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextRoundTimer);
           nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               startRound(target ? target.id : null, true, 'Bé chọn hình tiếp theo nhé! 🌼');

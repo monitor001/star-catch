@@ -11,8 +11,10 @@
     h1{margin:0 0 4px;font-size:clamp(24px,6vw,38px);color:#f3dcff;line-height:1.1}
     .sub{margin:0 0 8px;color:#d8c9ee;font-size:13px}
     .hud{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
-    .pill{background:#ffffff12;border:1px solid #ffffff24;padding:7px 12px;border-radius:999px;font-weight:700;font-size:13px}
+    .pill{background:#ffffff12;border:1px solid #ffffff24;padding:7px 12px;border-radius:999px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px}
     .pill b{color:#ffd8ff}
+    .muteBtn{background:#ffffff1a;border:1px solid #ffffff35;color:#f7f4ff;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+    .muteBtn:hover{background:#ffffff2b}
     .grid{display:grid;grid-template-columns:repeat(4,minmax(64px,1fr));gap:10px;max-width:460px;margin:0 auto}
     .card{appearance:none;border:none;padding:0;margin:0;background:transparent;font:inherit;color:inherit;aspect-ratio:1/1;perspective:800px;cursor:pointer;touch-action:manipulation;border-radius:16px}
     .card:focus-visible{outline:3px solid #ffd8ff;outline-offset:3px}
@@ -39,6 +41,7 @@
       <div class="pill">Cặp: <b id="pairs">0</b>/8</div>
       <div class="pill">Thời gian: <b id="time">0</b>s</div>
       <div class="pill">Kỷ lục: <b id="best">—</b></div>
+      <button class="muteBtn" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
     </div>
     <div class="grid" id="grid"></div>
     <div class="msg" id="msg" aria-live="polite"></div>
@@ -55,6 +58,7 @@
   const pairsEl = document.getElementById('pairs');
   const timeEl = document.getElementById('time');
   const bestEl = document.getElementById('best');
+  const muteBtn = document.getElementById('muteBtn');
   const msgEl = document.getElementById('msg');
   const restartBtn = document.getElementById('restart');
 
@@ -77,11 +81,29 @@
   }
   renderBest();
 
+  const MUTE_KEY = 'star-catch-muted-v1';
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+  function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+  function updateMuteUI() {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+  }
+  updateMuteUI();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    saveMute();
+    updateMuteUI();
+    if (!muted) ensureAudio();
+  });
+
   let deck, first, second, lock, moves, pairs, seconds, timer, started;
   let flipBackTimer = null;
   let audioCtx = null;
 
   function ensureAudio() {
+    if (muted) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -93,6 +115,7 @@
     }
   }
   function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    if (muted) return;
     try {
       const c = ensureAudio();
       if (!c) return;

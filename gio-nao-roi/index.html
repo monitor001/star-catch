@@ -232,7 +232,7 @@
       .clock { width: min(215px, 62vw); margin: 4px auto 8px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <div class="wrap">
@@ -299,10 +299,28 @@
   let current = null;
   let locked = false;
   let soundOn = true;
+  let hasUserGesture = false;
   let audioCtx = null;
   let nextTimer = null;
   let roundId = 0;
   let lastTimeKey = '';
+  let speakSeqId = 0;
+
+  const MUTE_KEY = 'star-catch-muted-v1';
+  try {
+    soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+  } catch (_) {
+    soundOn = true;
+  }
+  function saveMute() {
+    try { localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1'); } catch (_) {}
+  }
+  function updateMuteUI() {
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+  }
+  updateMuteUI();
 
   function saveBest() {
     try {
@@ -311,6 +329,7 @@
   }
 
   function stopSpeech() {
+    speakSeqId += 1;
     try {
       if ('speechSynthesis' in window && window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -318,21 +337,47 @@
     } catch (_) {}
   }
 
+  function buildUtterance(text) {
+    const utter = new SpeechSynthesisUtterance(String(text));
+    utter.lang = 'vi-VN';
+    utter.rate = 0.94;
+    utter.pitch = 1.05;
+    try {
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+      if (vi) utter.voice = vi;
+    } catch (_) {}
+    return utter;
+  }
+
   function speak(text) {
     if (!soundOn || !text) return;
+    speakSeqId += 1;
     try {
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text));
-      utter.lang = 'vi-VN';
-      utter.rate = 0.94;
-      utter.pitch = 1.05;
-      try {
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
-        if (vi) utter.voice = vi;
-      } catch (_) {}
-      window.speechSynthesis.speak(utter);
+      window.speechSynthesis.speak(buildUtterance(text));
+    } catch (_) {}
+  }
+
+  function speakSequence(texts) {
+    if (!soundOn || !Array.isArray(texts) || !texts.length) return;
+    speakSeqId += 1;
+    const mySeq = speakSeqId;
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      let idx = 0;
+      function next() {
+        if (!soundOn || mySeq !== speakSeqId || idx >= texts.length) return;
+        const u = buildUtterance(texts[idx]);
+        idx += 1;
+        if (idx < texts.length) {
+          u.onend = next;
+        }
+        window.speechSynthesis.speak(u);
+      }
+      next();
     } catch (_) {}
   }
 
@@ -455,7 +500,7 @@
   }
 
   function render(shouldSpeak = true) {
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = null;
     roundId += 1;
     const myRound = roundId;
@@ -470,10 +515,13 @@
       b.type = 'button';
       b.className = 'ans';
       b.textContent = v;
-      b.addEventListener('click', () => pick(b, v, myRound));
+      b.addEventListener('click', () => {
+        hasUserGesture = true;
+        pick(b, v, myRound);
+      });
       answersEl.appendChild(b);
     });
-    if (shouldSpeak) {
+    if (shouldSpeak || hasUserGesture) {
       speak('Đồng hồ đang chỉ mấy giờ?');
     }
   }
@@ -497,7 +545,7 @@
         level = newLevel;
         sfx.level();
         msgEl.textContent = `Lên cấp ${level}! Bây giờ là ${current.ans}! 🚀`;
-        speak(`Đúng rồi! Bây giờ là ${current.ans}. Bé lên cấp ${level}!`);
+        speakSequence([`Đúng rồi! Bây giờ là ${current.ans}!`, `Bé lên cấp ${level}!`]);
         delayMs = 1700;
       } else {
         sfx.good();
@@ -519,7 +567,7 @@
 
     scoreEl.textContent = String(score);
     levelEl.textContent = String(level);
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
       if (myRound === roundId) {
         render(true);
@@ -528,24 +576,26 @@
   }
 
   nextBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
-    clearTimeout(nextTimer);
+    (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
     nextTimer = null;
     render(true);
   });
 
   replayBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     ensureAudio();
     sfx.tap();
     speak('Đồng hồ đang chỉ mấy giờ?');
   });
 
   muteBtn.addEventListener('click', () => {
+    hasUserGesture = true;
     soundOn = !soundOn;
-    muteBtn.textContent = soundOn ? '🔊' : '🔇';
-    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    saveMute();
+    updateMuteUI();
     if (!soundOn) {
       stopSpeech();
     } else {
@@ -557,8 +607,13 @@
     }
   });
 
+  document.addEventListener('pointerdown', () => {
+    hasUserGesture = true;
+    ensureAudio();
+  }, { once: true, passive: true });
+
   placeDial();
-  render(true);
+  render(false);
 })();
 </script>
 </body>

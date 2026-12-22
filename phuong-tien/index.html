@@ -227,7 +227,7 @@
       touch-action: manipulation;
     }
     .btn:active { transform: scale(0.97); }
-    .btn-next { background: linear-gradient(180deg, #8ee7b3, #55c989); color: #fff; }
+    .btn-next { background: linear-gradient(180deg, #8ee7b3, #55c989); color: #08381e; }
     .btn-speak { background: linear-gradient(180deg, #fff5b8, #ffe07d); color: #7c4c00; border: 2px solid #ffd56b; }
     .road {
       height: 14px;
@@ -277,7 +277,7 @@
       .pill { flex: 1; justify-content: center; font-size: 14px; padding: 8px 10px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=3"></script>
+  <script src="../shared/tts-bridge.js?v=4"></script>
 </head>
 <body>
   <main class="app">
@@ -399,11 +399,28 @@
       let current = null;
       let locked = false;
       let soundOn = true;
+      let hasUserGesture = false;
       let audioCtx = null;
       let lastQuestionKey = '';
       let roundId = 0;
       let nextTimer = null;
       let confettiTimer = null;
+
+      const MUTE_KEY = 'star-catch-muted-v1';
+      try {
+        soundOn = localStorage.getItem(MUTE_KEY) !== '1';
+      } catch (e) {
+        soundOn = true;
+      }
+      function saveMute() {
+        try { localStorage.setItem(MUTE_KEY, soundOn ? '0' : '1'); } catch (e) {}
+      }
+      function updateMuteUI() {
+        soundBtn.textContent = soundOn ? '🔊' : '🔇';
+        soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+        soundBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+      }
+      updateMuteUI();
 
       bestEl.textContent = String(best);
 
@@ -547,7 +564,7 @@
       }
 
       function renderQuestion(shouldSpeak) {
-        clearTimeout(nextTimer);
+        (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
         nextTimer = null;
         clearConfetti();
         roundId += 1;
@@ -573,16 +590,18 @@
           board.appendChild(btn);
         });
 
-        if (shouldSpeak !== false) {
+        if (shouldSpeak || hasUserGesture) {
           speakText(current.speech);
         }
       }
 
       function onChoicePointerDown() {
+        hasUserGesture = true;
         ensureAudio();
       }
 
       function onChoiceClick(e, myRound) {
+        hasUserGesture = true;
         const btn = e.currentTarget;
         if (!current || locked || myRound !== roundId) return;
         ensureAudio();
@@ -607,7 +626,7 @@
           launchConfetti();
           const all = board.querySelectorAll('.choice');
           all.forEach(b => { b.disabled = true; });
-          clearTimeout(nextTimer);
+          (window.__starCatchCancelSpeechTimer || clearTimeout)(nextTimer);
           nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
             if (myRound === roundId) {
               renderQuestion(true);
@@ -629,12 +648,14 @@
       }
 
       nextBtn.addEventListener('click', () => {
+        hasUserGesture = true;
         ensureAudio();
         playTap();
         renderQuestion(true);
       });
 
       replayBtn.addEventListener('click', () => {
+        hasUserGesture = true;
         ensureAudio();
         playTap();
         if (current) {
@@ -643,10 +664,10 @@
       });
 
       soundBtn.addEventListener('click', () => {
+        hasUserGesture = true;
         soundOn = !soundOn;
-        soundBtn.textContent = soundOn ? '🔊' : '🔇';
-        soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-        soundBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+        saveMute();
+        updateMuteUI();
         if (!soundOn) {
           stopSpeech();
         } else {
@@ -659,10 +680,13 @@
       });
 
       ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
-        window.addEventListener(evt, ensureAudio, { once: true, passive: true });
+        window.addEventListener(evt, () => {
+          hasUserGesture = true;
+          ensureAudio();
+        }, { once: true, passive: true });
       });
 
-      renderQuestion(true);
+      renderQuestion(false);
     })();
   </script>
 </body>

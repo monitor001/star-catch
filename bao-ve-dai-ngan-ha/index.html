@@ -13,7 +13,7 @@
     .hud{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px}
     .pill{background:#ffffff12;border:1px solid #ffffff28;padding:6px 10px;border-radius:999px;font-weight:700;backdrop-filter:blur(4px);font-size:13px;line-height:1}
     .pill b{color:#9ee2ff}
-    .hudBtn{background:#ffffff1a;border:1px solid #8ad0ff55;color:#eef7ff;padding:6px 11px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+    .hudBtn{background:#ffffff1a;border:1px solid #8ad0ff55;color:#eef7ff;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
     .hudBtn:hover{background:#ffffff2b}
     .hudBtn:disabled{opacity:.45;cursor:not-allowed}
     .stage{position:relative;width:100%;max-width:520px;margin:0 auto}
@@ -44,6 +44,7 @@
       <div class="pill">Khiên: <b id="hp">♥♥♥</b></div>
       <div class="pill">Súng: <b id="weapon">Lv.1</b></div>
       <button class="hudBtn" id="pauseBtn" type="button" disabled>⏸ Tạm dừng</button>
+      <button class="hudBtn" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
     </div>
     <div class="stage">
       <canvas id="c" width="540" height="810"></canvas>
@@ -70,6 +71,7 @@
   const hpEl = document.getElementById('hp');
   const weaponEl = document.getElementById('weapon');
   const pauseBtn = document.getElementById('pauseBtn');
+  const muteBtn = document.getElementById('muteBtn');
   const overlay = document.getElementById('overlay');
   const ovTitle = document.getElementById('ovTitle');
   const ovText = document.getElementById('ovText');
@@ -87,8 +89,26 @@
   let best = loadBest();
   bestEl.textContent = best;
 
+  const MUTE_KEY = 'star-catch-muted-v1';
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+  function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+  function updateMuteUI() {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+  }
+  updateMuteUI();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    saveMute();
+    updateMuteUI();
+    if (!muted) ensureAudio();
+  });
+
   let audioCtx = null;
   function ensureAudio() {
+    if (muted) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -98,6 +118,7 @@
     } catch (_) { return null; }
   }
   function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    if (muted) return;
     try {
       const c = ensureAudio();
       if (!c) return;
@@ -254,6 +275,11 @@
       } else {
         score += 25;
         scoreEl.textContent = score;
+        if (score > best) {
+          best = score;
+          saveBest(best);
+          bestEl.textContent = best;
+        }
         boom(p.x, p.y, '#fff39a', 14, 0.9);
       }
       sfx.power();

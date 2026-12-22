@@ -14,6 +14,14 @@
   var playToken = 0;
   var isSpeakingNow = false;
   var speechWaiters = [];
+  var activeSpeechTimers = {};
+  var origClearTimeout = typeof window.clearTimeout === 'function' ? window.clearTimeout.bind(window) : clearTimeout;
+
+  function removeWaiter(waiter) {
+    if (!waiter) return;
+    var idx = speechWaiters.indexOf(waiter);
+    if (idx !== -1) speechWaiters.splice(idx, 1);
+  }
 
   function notifySpeechDone() {
     isSpeakingNow = false;
@@ -23,34 +31,103 @@
     }
   }
 
+  function cancelSpeechTimer(id) {
+    if (id == null) return;
+    var entry = activeSpeechTimers[id];
+    if (entry) {
+      entry.cancel();
+    } else {
+      origClearTimeout(id);
+    }
+  }
+
+  window.__starCatchCancelSpeechTimer = cancelSpeechTimer;
+  try {
+    window.clearTimeout = function (id) {
+      cancelSpeechTimer(id);
+    };
+  } catch (e) {}
+
   // Hẹn giờ chuyển câu thông minh: chờ đọc xong hoàn toàn câu khen/kết + nghỉ 450ms mới chuyển màn
   window.__starCatchAfterSpeech = function (fn, minDelayMs) {
     var delay = typeof minDelayMs === 'number' ? minDelayMs : 1500;
     var done = false;
+    var outerTimer = null;
     var innerTimer = null;
     var maxSafetyTimer = null;
+    var waiter = null;
+
+    function cleanup() {
+      if (outerTimer) { origClearTimeout(outerTimer); outerTimer = null; }
+      if (innerTimer) { origClearTimeout(innerTimer); innerTimer = null; }
+      if (maxSafetyTimer) { origClearTimeout(maxSafetyTimer); maxSafetyTimer = null; }
+      removeWaiter(waiter);
+      waiter = null;
+    }
 
     function runOnce() {
       if (done) return;
       done = true;
-      if (maxSafetyTimer) clearTimeout(maxSafetyTimer);
+      var id = outerTimer;
+      cleanup();
+      if (id != null) delete activeSpeechTimers[id];
       try { fn(); } catch (e) {}
+    }
+
+    function waitForSpeech() {
+      if (done) return;
+      if (!isSpeakingNow) {
+        if (innerTimer) origClearTimeout(innerTimer);
+        innerTimer = setTimeout(function () {
+          innerTimer = null;
+          if (done) return;
+          if (isSpeakingNow) {
+            waitForSpeech();
+          } else {
+            runOnce();
+          }
+        }, 450);
+        return;
+      }
+      removeWaiter(waiter);
+      waiter = function () {
+        waiter = null;
+        if (done) return;
+        if (innerTimer) origClearTimeout(innerTimer);
+        innerTimer = setTimeout(function () {
+          innerTimer = null;
+          if (done) return;
+          if (isSpeakingNow) {
+            waitForSpeech();
+          } else {
+            runOnce();
+          }
+        }, 450);
+      };
+      speechWaiters.push(waiter);
     }
 
     // Giới hạn an toàn tối đa 6.5s để game không bao giờ bị treo
     maxSafetyTimer = setTimeout(runOnce, Math.max(delay + 1500, 6500));
 
-    var outerTimer = setTimeout(function () {
+    outerTimer = setTimeout(function () {
       if (done) return;
       if (!isSpeakingNow) {
         runOnce();
         return;
       }
-      speechWaiters.push(function () {
-        if (done) return;
-        innerTimer = setTimeout(runOnce, 450);
-      });
+      waitForSpeech();
     }, delay);
+
+    activeSpeechTimers[outerTimer] = {
+      cancel: function () {
+        if (done) return;
+        done = true;
+        var id = outerTimer;
+        cleanup();
+        if (id != null) delete activeSpeechTimers[id];
+      }
+    };
 
     return outerTimer;
   };
@@ -85,7 +162,7 @@
     return null;
   }
 
-  var manifestPromise = fetch('../shared/tts-manifest.json?v=1')
+  var manifestPromise = fetch('../shared/tts-manifest.json?v=2')
     .then(function (r) { return r.ok ? r.json() : {}; })
     .then(function (data) {
       if (data && typeof data === 'object') manifest = data;
@@ -119,9 +196,8 @@
   var origSpeak = synth && typeof synth.speak === 'function' ? synth.speak.bind(synth) : null;
   var origCancel = synth && typeof synth.cancel === 'function' ? synth.cancel.bind(synth) : null;
 
-  function stopAllAudio() {
+  function stopAllAudio(fromCancel) {
     playToken += 1;
-    isSpeakingNow = false;
     if (currentAudio) {
       try {
         currentAudio.onended = null;
@@ -141,15 +217,62 @@
     if (origCancel) {
       try { origCancel(); } catch (e) {}
     }
+    if (fromCancel) {
+      notifySpeechDone();
+    } else {
+      isSpeakingNow = false;
+    }
   }
 
   function patchedCancel() {
-    stopAllAudio();
+    stopAllAudio(true);
+  }
+
+  function speakWithOrig(utterance, myToken) {
+    if (!origSpeak) {
+      if (myToken === playToken) notifySpeechDone();
+      return;
+    }
+    try {
+      isSpeakingNow = true;
+      var prevOnEnd = utterance.onend;
+      var prevOnErr = utterance.onerror;
+      var finished = false;
+      var guardTimer = null;
+
+      function finishSpeech(cb, ev) {
+        if (finished) return;
+        finished = true;
+        if (guardTimer) {
+          origClearTimeout(guardTimer);
+          guardTimer = null;
+        }
+        if (myToken === playToken) notifySpeechDone();
+        if (typeof cb === 'function') cb.call(utterance, ev);
+      }
+
+      utterance.onend = function (ev) { finishSpeech(prevOnEnd, ev); };
+      utterance.onerror = function (ev) { finishSpeech(prevOnErr, ev); };
+      origSpeak(utterance);
+
+      // Dự phòng nếu trình duyệt/WebView chặn autoplay khiến origSpeak không bắn onend/onerror
+      guardTimer = setTimeout(function () {
+        guardTimer = null;
+        if (finished || myToken !== playToken) return;
+        try {
+          if (synth && !synth.speaking && !synth.pending) {
+            finishSpeech(null);
+          }
+        } catch (e) {}
+      }, 600);
+    } catch (e) {
+      if (myToken === playToken) notifySpeechDone();
+    }
   }
 
   function patchedSpeak(utterance) {
     if (!utterance || !utterance.text) return;
-    stopAllAudio();
+    stopAllAudio(false);
     var myToken = playToken;
     var text = String(utterance.text);
     var lang = String(utterance.lang || 'vi-VN');
@@ -176,37 +299,13 @@
             }
           }).catch(function () {
             if (myToken === playToken) {
-              isSpeakingNow = false;
-              if (origSpeak) {
-                try { origSpeak(utterance); } catch (e) {}
-              } else {
-                notifySpeechDone();
-              }
+              speakWithOrig(utterance, myToken);
             }
           });
           return;
         } catch (e) {}
       }
-      if (origSpeak) {
-        try {
-          isSpeakingNow = true;
-          var prevOnEnd = utterance.onend;
-          var prevOnErr = utterance.onerror;
-          utterance.onend = function (ev) {
-            if (myToken === playToken) notifySpeechDone();
-            if (typeof prevOnEnd === 'function') prevOnEnd.call(utterance, ev);
-          };
-          utterance.onerror = function (ev) {
-            if (myToken === playToken) notifySpeechDone();
-            if (typeof prevOnErr === 'function') prevOnErr.call(utterance, ev);
-          };
-          origSpeak(utterance);
-        } catch (e) {
-          notifySpeechDone();
-        }
-      } else {
-        notifySpeechDone();
-      }
+      speakWithOrig(utterance, myToken);
     }
 
     function dispatch() {

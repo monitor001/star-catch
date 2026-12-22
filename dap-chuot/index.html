@@ -11,8 +11,10 @@
     h1{margin:0 0 2px;font-size:clamp(24px,5.5vw,36px);color:#fff6cc}
     .sub{margin:0 0 6px;color:#f3ffe8;font-size:13px}
     .hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
-    .pill{background:#00000020;border:1px solid #ffffff35;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px}
+    .pill{background:#00000020;border:1px solid #ffffff35;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px}
     .pill b{color:#fff08a}
+    .muteBtn{background:#00000024;border:1px solid #ffffff45;color:#fffaf0;padding:6px 12px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+    .muteBtn:hover{background:#00000038}
     .speedRow{max-width:520px;margin:0 auto 10px;display:flex;align-items:center;gap:8px;justify-content:center;background:#00000018;border:1px solid #ffffff30;padding:8px 10px;border-radius:14px}
     .speedRow label{font-size:13px;font-weight:700;color:#fff7d6;white-space:nowrap}
     .speedRow input[type=range]{flex:1;min-width:80px;max-width:210px;accent-color:#ffd36f;cursor:pointer}
@@ -46,6 +48,7 @@
       <div class="pill">Điểm: <b id="score">0</b></div>
       <div class="pill">Kỷ lục: <b id="best">0</b></div>
       <div class="pill">Thời gian: <b id="time">30</b>s</div>
+      <button class="muteBtn" id="muteBtn" type="button" aria-label="Tắt âm thanh" aria-pressed="false">🔊</button>
     </div>
     <div class="speedRow">
       <label for="speedCtl">Tốc độ chuột</label>
@@ -67,6 +70,7 @@
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
   const timeEl = document.getElementById('time');
+  const muteBtn = document.getElementById('muteBtn');
   const msgEl = document.getElementById('msg');
   const startBtn = document.getElementById('start');
   const speedCtl = document.getElementById('speedCtl');
@@ -84,8 +88,26 @@
   let best = loadBest();
   bestEl.textContent = best;
 
+  const MUTE_KEY = 'star-catch-muted-v1';
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+  function saveMute() { try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {} }
+  function updateMuteUI() {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+  }
+  updateMuteUI();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    saveMute();
+    updateMuteUI();
+    if (!muted) ensureAudio();
+  });
+
   let audioCtx = null;
   function ensureAudio() {
+    if (muted) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -95,6 +117,7 @@
     } catch (_) { return null; }
   }
   function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    if (muted) return;
     try {
       const c = ensureAudio();
       if (!c) return;
