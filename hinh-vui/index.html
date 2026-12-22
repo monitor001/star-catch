@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình Dạng Vui</title>
+  <style>
+    :root {
+      --bg1: #FFF7D6;
+      --bg2: #DFF6FF;
+      --bg3: #FFE3F1;
+      --ink: #2b2b4b;
+      --card: #ffffff;
+      --accent: #FF8A5B;
+      --accent2: #6C9BFF;
+      --good: #2ECC71;
+      --bad: #FF8FAB;
+      --shadow: 0 10px 24px rgba(43,43,75,0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100dvh; }
+    body {
+      min-height: 100dvh;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, #fff3a8 0 14%, transparent 15%),
+        radial-gradient(circle at 88% 12%, #ffd0e4 0 12%, transparent 13%),
+        radial-gradient(circle at 18% 85%, #c9f2d3 0 13%, transparent 14%),
+        radial-gradient(circle at 85% 82%, #cfe5ff 0 14%, transparent 15%),
+        linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+      overflow-x: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .app {
+      min-height: 100dvh;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 12px 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #4a4a7a;
+      text-decoration: none;
+      font-size: 0.98rem;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(43,43,75,0.1);
+      border: 3px solid #f0e9ff;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    .back-btn:active { transform: scale(0.98); }
+    .badge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-left: auto;
+    }
+    .badge {
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(43,43,75,0.1);
+      border: 3px solid #f6f0ff;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .badge .num { color: #ff6f61; font-size: 1.1rem; }
+    .badge.best .num { color: #6b7cff; }
+    .icon-btn {
+      border: 3px solid #f6f0ff;
+      background: #fff;
+      color: #4a4a7a;
+      border-radius: 999px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 1.15rem;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(43,43,75,0.1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .icon-btn.muted { background: #f1f5f9; color: #64748b; }
+    .back-btn:focus-visible, .icon-btn:focus-visible, .shape-btn:focus-visible, .ctrl-btn:focus-visible {
+      outline: 4px solid #6C9BFF;
+      outline-offset: 2px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 4px 10px 0;
+    }
+    .title {
+      margin: 0;
+      font-size: clamp(1.9rem, 7vw, 3.3rem);
+      line-height: 1.1;
+      color: #ff6f91;
+      text-shadow: 3px 3px 0 #fff, 5px 6px 0 rgba(255,111,145,0.15);
+      letter-spacing: 0.4px;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: clamp(0.95rem, 3.2vw, 1.2rem);
+      color: #5a5a86;
+      font-weight: 700;
+    }
+
+    .prompt-card {
+      background: rgba(255,255,255,0.92);
+      border-radius: 26px;
+      padding: 14px 14px 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 4px solid #ffe6a8;
+      position: relative;
+      overflow: hidden;
+    }
+    .prompt-label {
+      font-size: clamp(0.92rem, 3vw, 1.1rem);
+      color: #7a7aa5;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .prompt {
+      margin: 0;
+      font-size: clamp(1.55rem, 6vw, 2.7rem);
+      line-height: 1.22;
+      font-weight: 900;
+      color: #3d3d6b;
+    }
+    .prompt .shape-name {
+      display: inline-block;
+      padding: 2px 14px;
+      border-radius: 16px;
+      background: #fff3bf;
+      color: #e85d75;
+      border: 3px dashed #ffd36e;
+      margin-left: 4px;
+    }
+    .prompt-hint-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .prompt-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .prompt-icon.hidden { display: none; }
+    .prompt-icon svg { width: 100%; height: 100%; display: block; }
+    .hint-caption {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #8b8bb2;
+    }
+    .hint-caption.hidden { display: none; }
+
+    .message {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 20px;
+      font-size: clamp(1.08rem, 4vw, 1.5rem);
+      font-weight: 900;
+      background: rgba(255,255,255,0.82);
+      border: 3px solid #f3ecff;
+      color: #6a6a96;
+      box-shadow: 0 4px 12px rgba(43,43,75,0.06);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .message.good {
+      background: #eafff1;
+      color: #1e9e57;
+      border-color: #bdeecf;
+      transform: scale(1.02);
+    }
+    .message.bad {
+      background: #fff1f5;
+      color: #e06586;
+      border-color: #ffd3df;
+    }
+    .message.pop { animation: pop 0.35s ease; }
+    @keyframes pop {
+      0% { transform: scale(0.96); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 2px 0;
+      width: 100%;
+    }
+    .shape-btn {
+      appearance: none;
+      border: 4px solid #f2ecff;
+      background: var(--card);
+      border-radius: 26px;
+      min-height: 146px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(43,43,75,0.1);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.2s ease;
+      touch-action: manipulation;
+      position: relative;
+      overflow: hidden;
+      font-family: inherit;
+    }
+    .shape-btn:hover { transform: translateY(-2px); }
+    .shape-btn:active {
+      transform: scale(0.97);
+      box-shadow: 0 4px 10px rgba(43,43,75,0.1);
+    }
+    .shape-btn[disabled] { cursor: default; }
+    .shape-btn.correct {
+      border-color: #7edfa5;
+      background: #f2fff7;
+      animation: correctBounce 0.5s ease;
+    }
+    .shape-btn.wrong {
+      border-color: #ffc2d2;
+      background: #fff7f9;
+      animation: wiggle 0.35s ease;
+    }
+    @keyframes correctBounce {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.05); }
+      60% { transform: scale(0.98); }
+      100% { transform: scale(1); }
+    }
+    @keyframes wiggle {
+      0%,100% { transform: translateX(0) rotate(0); }
+      25% { transform: translateX(-6px) rotate(-2deg); }
+      75% { transform: translateX(6px) rotate(2deg); }
+    }
+    .shape-visual {
+      width: min(28vw, 128px);
+      height: min(28vw, 128px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .shape-visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.12));
+    }
+    .shape-label {
+      font-size: clamp(1.05rem, 4vw, 1.45rem);
+      font-weight: 900;
+      color: #55557f;
+      line-height: 1.15;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+    .ctrl-btn {
+      appearance: none;
+      border: 0;
+      font-size: 1.02rem;
+      font-weight: 900;
+      padding: 12px 18px;
+      min-height: 50px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: inherit;
+      letter-spacing: 0.2px;
+      box-shadow: 0 8px 18px rgba(43,43,75,0.14);
+    }
+    .ctrl-btn:active { transform: scale(0.97); }
+    .ctrl-btn.listen {
+      background: linear-gradient(180deg, #ffe98a, #ffd24d);
+      color: #6b4300;
+    }
+    .ctrl-btn.hint-toggle {
+      background: #ffffff;
+      color: #56568a;
+      border: 3px solid #e6e0ff;
+    }
+    .ctrl-btn.hint-toggle.on {
+      background: #f3efff;
+      border-color: #b7a6ff;
+      color: #4b38b3;
+    }
+    .ctrl-btn.next {
+      background: linear-gradient(180deg, #7fd7ff, #5bb6ff);
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(91,182,255,0.32);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.94rem;
+      color: #7a7aa0;
+      font-weight: 700;
+      padding: 2px 0 4px;
+    }
+
+    .confetti {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      font-size: 28px;
+      animation: floatUp 900ms ease-out forwards;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1));
+    }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translate(-50%, -140px) scale(1.2) rotate(20deg); opacity: 0; }
+    }
+
+    @media (max-width: 390px) {
+      .app { padding: 10px 10px 16px; gap: 10px; }
+      .back-btn { padding: 7px 10px; font-size: 0.9rem; }
+      .badge { padding: 7px 10px; font-size: 0.88rem; }
+      .shape-btn { min-height: 132px; padding: 10px; border-radius: 22px; }
+      .shape-visual { width: min(29vw, 108px); height: min(29vw, 108px); }
+      .ctrl-btn { padding: 10px 14px; font-size: 0.95rem; min-height: 46px; }
+    }
+    @media (min-width: 760px) {
+      .board { gap: 18px; }
+      .shape-btn { min-height: 186px; }
+      .app { gap: 14px; padding-top: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Quay về Game Box">← Game Box</a>
+      <div class="badge-row">
+        <div class="badge" aria-live="polite">⭐ Điểm: <span class="num" id="score">0</span></div>
+        <div class="badge best" aria-live="polite">🏆 Kỷ lục: <span class="num" id="best">0</span></div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="false">🔊</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <h1 class="title">Hình Dạng Vui</h1>
+      <p class="subtitle">Cùng bé nhận biết hình nhé!</p>
+    </header>
+
+    <section class="prompt-card" aria-labelledby="promptText">
+      <div class="prompt-label">Mình cùng chơi nào</div>
+      <p class="prompt" id="promptText">Bé chọn hình <span class="shape-name" id="targetName">tròn</span></p>
+      <div class="prompt-hint-wrap">
+        <div class="prompt-icon" id="promptIcon" aria-hidden="true"></div>
+        <div class="hint-caption" id="hintCaption">Gợi ý nét chấm mờ</div>
+      </div>
+    </section>
+
+    <div class="message" id="message" aria-live="polite">Bé hãy bấm vào hình đúng nhé! 😊</div>
+
+    <main class="board" id="board" aria-label="Các hình để chọn"></main>
+
+    <div class="controls">
+      <button class="ctrl-btn listen" id="repeatBtn" type="button">🔊 Nghe lại</button>
+      <button class="ctrl-btn hint-toggle on" id="hintBtn" type="button" aria-pressed="true">💡 Gợi ý: Bật</button>
+      <button class="ctrl-btn next" id="nextBtn" type="button">Hình khác ➜</button>
+    </div>
+
+    <div class="footer-note">Mẹo cho bé: lắng nghe tên hình rồi bấm vào hình đúng nhé!</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'hinh-vui-best-v1';
+      var MUTE_KEY = 'star-catch-muted-v1';
+      var svgUidCounter = 0;
+
+      function nextUid(prefix) {
+        svgUidCounter += 1;
+        return prefix + '-' + svgUidCounter;
+      }
+
+      var SHAPES = [
+        {
+          id: 'circle',
+          name: 'tròn',
+          color: '#FF8A5B',
+          color2: '#FFB067',
+          label: 'Hình tròn',
+          svg: function (c1, c2, isHint) {
+            if (isHint) {
+              return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+                + '<circle cx="60" cy="60" r="45" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="5" stroke-dasharray="9 7"/></svg>';
+            }
+            var gid = nextUid('gCircle');
+            return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình tròn">'
+              + '<defs><radialGradient id="' + gid + '" cx="35%" cy="30%" r="75%">'
+              + '<stop offset="0%" stop-color="' + c2 + '"/><stop offset="100%" stop-color="' + c1 + '"/></radialGradient></defs>'
+              + '<circle cx="60" cy="60" r="46" fill="url(#' + gid + ')" stroke="#fff" stroke-width="5"/>'
+              + '<ellipse cx="46" cy="44" rx="12" ry="8" fill="rgba(255,255,255,0.45)"/></svg>';
+          }
+        },
+        {
+          id: 'square',
+          name: 'vuông',
+          color: '#5BB6FF',
+          color2: '#9AD7FF',
+          label: 'Hình vuông',
+          svg: function (c1, c2, isHint) {
+            if (isHint) {
+              return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+                + '<rect x="17" y="17" width="86" height="86" rx="16" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="5" stroke-dasharray="9 7"/></svg>';
+            }
+            var gid = nextUid('gSquare');
+            return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình vuông">'
+              + '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">'
+              + '<stop offset="0%" stop-color="' + c2 + '"/><stop offset="100%" stop-color="' + c1 + '"/></linearGradient></defs>'
+              + '<rect x="16" y="16" width="88" height="88" rx="18" fill="url(#' + gid + ')" stroke="#fff" stroke-width="5"/>'
+              + '<rect x="28" y="28" width="26" height="16" rx="8" fill="rgba(255,255,255,0.35)"/></svg>';
+          }
+        },
+        {
+          id: 'triangle',
+          name: 'tam giác',
+          color: '#7ED957',
+          color2: '#B8F07A',
+          label: 'Hình tam giác',
+          svg: function (c1, c2, isHint) {
+            if (isHint) {
+              return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+                + '<path d="M60 15 L107 101 Q103 107 95 107 L25 107 Q17 107 13 101 Z" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="5" stroke-dasharray="9 7" stroke-linejoin="round"/></svg>';
+            }
+            var gid = nextUid('gTri');
+            return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình tam giác">'
+              + '<defs><linearGradient id="' + gid + '" x1="0.5" y1="0" x2="0.5" y2="1">'
+              + '<stop offset="0%" stop-color="' + c2 + '"/><stop offset="100%" stop-color="' + c1 + '"/></linearGradient></defs>'
+              + '<path d="M60 14 L108 102 Q104 108 96 108 L24 108 Q16 108 12 102 Z" fill="url(#' + gid + ')" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
+              + '<ellipse cx="56" cy="46" rx="10" ry="7" fill="rgba(255,255,255,0.35)"/></svg>';
+          }
+        },
+        {
+          id: 'star',
+          name: 'ngôi sao',
+          color: '#FFC83D',
+          color2: '#FFE27A',
+          label: 'Hình ngôi sao',
+          svg: function (c1, c2, isHint) {
+            if (isHint) {
+              return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+                + '<path d="M60 11 L73 40 L105 42 L80 63 L89 95 L60 76 L31 95 L40 63 L15 42 L47 40 Z" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="4.5" stroke-dasharray="8 6" stroke-linejoin="round"/></svg>';
+            }
+            var gid = nextUid('gStar');
+            return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình ngôi sao">'
+              + '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">'
+              + '<stop offset="0%" stop-color="' + c2 + '"/><stop offset="100%" stop-color="' + c1 + '"/></linearGradient></defs>'
+              + '<path d="M60 10 L73 40 L106 42 L80 63 L89 96 L60 76 L31 96 L40 63 L14 42 L47 40 Z" fill="url(#' + gid + ')" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>'
+              + '<circle cx="52" cy="44" r="6" fill="rgba(255,255,255,0.35)"/></svg>';
+          }
+        },
+        {
+          id: 'heart',
+          name: 'trái tim',
+          color: '#FF6FAE',
+          color2: '#FFB0D0',
+          label: 'Hình trái tim',
+          svg: function (c1, c2, isHint) {
+            if (isHint) {
+              return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+                + '<path d="M60 101 L20 64 C7 50 9 28 24 19 C38 10 54 15 60 28 C66 15 82 10 96 19 C111 28 113 50 100 64 Z" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="5" stroke-dasharray="9 7" stroke-linejoin="round"/></svg>';
+            }
+            var gid = nextUid('gHeart');
+            return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình trái tim">'
+              + '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0.2" y2="1">'
+              + '<stop offset="0%" stop-color="' + c2 + '"/><stop offset="100%" stop-color="' + c1 + '"/></linearGradient></defs>'
+              + '<path d="M60 102 L20 64 C6 50 8 28 24 18 C38 9 54 14 60 28 C66 14 82 9 96 18 C112 28 114 50 100 64 Z" fill="url(#' + gid + ')" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
+              + '<ellipse cx="40" cy="42" rx="9" ry="7" fill="rgba(255,255,255,0.4)"/></svg>';
+          }
+        }
+      ];
+
+      var PRAISES = [
+        'Giỏi lắm! Bé chọn đúng rồi! 🎉',
+        'Tuyệt quá! Bé thật giỏi! 🌟',
+        'Đúng rồi! Bé làm tốt lắm! 🥳',
+        'Hoan hô bé! Chính xác luôn! 💖',
+        'Xuất sắc! Bé nhận ra hình rồi! ✨'
+      ];
+
+      var GENTLE = [
+        'Chưa đúng rồi, bé thử lại nhé! 💪',
+        'Gần đúng rồi, mình chọn lại nha! 🌈',
+        'Chưa phải hình này, bé thử hình khác nhé! 😊',
+        'Không sao đâu, bé nhìn lại một chút nha! 🤗'
+      ];
+
+      var score = 0;
+      var best = 0;
+      var muted = false;
+      var showHint = true;
+      var target = null;
+      var options = [];
+      var locked = false;
+      var audioCtx = null;
+      var lastPraise = -1;
+      var lastGentle = -1;
+      var roundId = 0;
+      var nextRoundTimer = null;
+      var hasUserGesture = false;
+
+      var scoreEl = document.getElementById('score');
+      var bestEl = document.getElementById('best');
+      var targetNameEl = document.getElementById('targetName');
+      var promptIconEl = document.getElementById('promptIcon');
+      var hintCaptionEl = document.getElementById('hintCaption');
+      var messageEl = document.getElementById('message');
+      var boardEl = document.getElementById('board');
+      var nextBtn = document.getElementById('nextBtn');
+      var repeatBtn = document.getElementById('repeatBtn');
+      var hintBtn = document.getElementById('hintBtn');
+      var muteBtn = document.getElementById('muteBtn');
+
+      function loadState() {
+        try {
+          var v = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+          best = isFinite(v) && v > 0 ? v : 0;
+          muted = localStorage.getItem(MUTE_KEY) === '1';
+        } catch (e) {
+          best = 0;
+          muted = false;
+        }
+        updateMuteUI();
+      }
+
+      function saveBest() {
+        try { localStorage.setItem(STORAGE_KEY, String(best)); } catch (e) {}
+      }
+
+      function saveMute() {
+        try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        muteBtn.classList.toggle('muted', muted);
+        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', muted ? 'Đang tắt âm thanh, bấm để bật' : 'Đang bật âm thanh, bấm để tắt');
+      }
+
+      function updateHintUI() {
+        hintBtn.textContent = showHint ? '💡 Gợi ý: Bật' : '💡 Gợi ý: Tắt';
+        hintBtn.classList.toggle('on', showHint);
+        hintBtn.setAttribute('aria-pressed', showHint ? 'true' : 'false');
+        promptIconEl.classList.toggle('hidden', !showHint);
+        hintCaptionEl.classList.toggle('hidden', !showHint);
+      }
+
+      function stopSpeech() {
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      function speak(text) {
+        if (muted || !text) return;
+        try {
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = 'vi-VN';
+          u.rate = 0.92;
+          var voices = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
+          var vi = voices.find(function (v) { return /^vi(-|_|$)/i.test(v.lang || ''); });
+          if (vi) u.voice = vi;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function speakQuestion() {
+        if (!target) return;
+        speak('Bé hãy chọn hình ' + target.name + ' nhé!');
+      }
+
+      function ensureAudio() {
+        if (muted) return null;
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function beep(kind) {
+        if (muted) return;
+        try {
+          var ctx = ensureAudio();
+          if (!ctx) return;
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          if (kind === 'correct') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.linearRampToValueAtTime(659.25, now + 0.1);
+            osc.frequency.linearRampToValueAtTime(783.99, now + 0.22);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+            osc.start(now);
+            osc.stop(now + 0.38);
+          } else if (kind === 'wrong') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.linearRampToValueAtTime(200, now + 0.18);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          }
+        } catch (e) {}
+      }
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i];
+          a[i] = a[j];
+          a[j] = t;
+        }
+        return a;
+      }
+
+      function pickRandomMessage(list, lastIndex) {
+        if (list.length === 1) return { text: list[0], index: 0 };
+        var idx = Math.floor(Math.random() * list.length);
+        if (idx === lastIndex) idx = (idx + 1) % list.length;
+        return { text: list[idx], index: idx };
+      }
+
+      function startRound(prevId, shouldSpeak, customMsg) {
+        clearTimeout(nextRoundTimer);
+        nextRoundTimer = null;
+        roundId += 1;
+        var myRound = roundId;
+
+        var pool = SHAPES.slice();
+        var targetIndex = Math.floor(Math.random() * pool.length);
+        var nextTarget = pool[targetIndex];
+        if (prevId && nextTarget.id === prevId && pool.length > 1) {
+          targetIndex = (targetIndex + 1) % pool.length;
+          nextTarget = pool[targetIndex];
+        }
+
+        var distractors = [];
+        for (var i = 0; i < pool.length; i++) {
+          if (pool[i].id !== nextTarget.id) distractors.push(pool[i]);
+        }
+        distractors = shuffle(distractors).slice(0, 3);
+        target = nextTarget;
+        options = shuffle([nextTarget].concat(distractors));
+        locked = false;
+
+        render(myRound);
+        setMessage(customMsg || 'Bé hãy bấm vào hình đúng nhé! 😊', '');
+        if (shouldSpeak || hasUserGesture) {
+          speakQuestion();
+        }
+      }
+
+      function render(myRound) {
+        targetNameEl.textContent = target.name;
+        targetNameEl.style.color = '#e85d75';
+        promptIconEl.innerHTML = target.svg(target.color, target.color2, true);
+        updateHintUI();
+
+        boardEl.innerHTML = '';
+        for (var i = 0; i < options.length; i++) {
+          (function (shape) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'shape-btn';
+            btn.setAttribute('data-id', shape.id);
+            btn.setAttribute('aria-label', shape.label);
+            btn.innerHTML =
+              '<div class="shape-visual">' + shape.svg(shape.color, shape.color2, false) + '</div>'
+              + '<div class="shape-label">' + capitalize(shape.name) + '</div>';
+
+            btn.addEventListener('click', function () {
+              hasUserGesture = true;
+              handleChoice(shape.id, btn, myRound);
+            });
+
+            boardEl.appendChild(btn);
+          })(options[i]);
+        }
+      }
+
+      function capitalize(str) {
+        if (!str) return str;
+        return str.charAt(0).toUpperCase() + str.slice(1);
+      }
+
+      function setMessage(text, kind) {
+        messageEl.textContent = text;
+        messageEl.className = 'message' + (kind ? ' ' + kind : '');
+        messageEl.classList.remove('pop');
+        void messageEl.offsetWidth;
+        messageEl.classList.add('pop');
+      }
+
+      function updateScore() {
+        scoreEl.textContent = String(score);
+        bestEl.textContent = String(best);
+      }
+
+      function burstConfetti(x, y) {
+        var emojis = ['⭐', '✨', '💛', '🌈', '💖', '🎈'];
+        for (var i = 0; i < 6; i++) {
+          (function (idx) {
+            var el = document.createElement('div');
+            el.className = 'confetti';
+            el.textContent = emojis[idx % emojis.length];
+            el.style.left = (x + (Math.random() - 0.5) * 120) + 'px';
+            el.style.top = (y + (Math.random() - 0.5) * 40) + 'px';
+            el.style.animationDelay = (idx * 40) + 'ms';
+            document.body.appendChild(el);
+            setTimeout(function () {
+              if (el && el.parentNode) el.parentNode.removeChild(el);
+            }, 1000);
+          })(i);
+        }
+      }
+
+      function handleChoice(chosenId, btn, myRound) {
+        ensureAudio();
+        if (locked || myRound !== roundId) return;
+
+        if (chosenId === target.id) {
+          locked = true;
+          beep('correct');
+          score += 1;
+          if (score > best) {
+            best = score;
+            saveBest();
+          }
+          updateScore();
+          btn.classList.add('correct');
+          var p = pickRandomMessage(PRAISES, lastPraise);
+          lastPraise = p.index;
+          setMessage(p.text, 'good');
+          speak('Đúng rồi! Đây là ' + target.label + '.');
+
+          var rect = btn.getBoundingClientRect();
+          burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+          var all = boardEl.querySelectorAll('.shape-btn');
+          for (var i = 0; i < all.length; i++) {
+            all[i].disabled = true;
+            if (all[i].getAttribute('data-id') !== target.id) {
+              all[i].style.opacity = '0.55';
+            }
+          }
+
+          clearTimeout(nextRoundTimer);
+          nextRoundTimer = setTimeout(function () {
+            if (myRound === roundId) {
+              startRound(target ? target.id : null, true, 'Bé chọn hình tiếp theo nhé! 🌼');
+            }
+          }, 1500);
+        } else {
+          beep('wrong');
+          btn.classList.add('wrong');
+          var g = pickRandomMessage(GENTLE, lastGentle);
+          lastGentle = g.index;
+          setMessage(g.text, 'bad');
+          setTimeout(function () {
+            btn.classList.remove('wrong');
+          }, 450);
+        }
+      }
+
+      nextBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        beep('tap');
+        startRound(target ? target.id : null, true, 'Mình thử hình mới nào! 🎈');
+      });
+
+      repeatBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        beep('tap');
+        speakQuestion();
+      });
+
+      hintBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        beep('tap');
+        showHint = !showHint;
+        updateHintUI();
+      });
+
+      muteBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        muted = !muted;
+        saveMute();
+        updateMuteUI();
+        if (muted) {
+          stopSpeech();
+        } else {
+          ensureAudio();
+          beep('tap');
+        }
+      });
+
+      document.addEventListener('pointerdown', function () {
+        hasUserGesture = true;
+        ensureAudio();
+      }, { once: true, passive: true });
+
+      loadState();
+      updateScore();
+      startRound(null, false, 'Bé hãy bấm vào hình đúng nhé! 😊');
+    })();
+  </script>
+</body>
+</html>

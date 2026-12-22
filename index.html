@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Box - Vui Nhộn</title>
+  <style>
+    :root{--bg1:#0f1028;--bg2:#24124a;--card:#ffffff12;--card2:#ffffff1f;--text:#f7f7ff;--muted:#cfd2ff;--accent:#ffd76a;--accent2:#7df9ff}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#5a3fd6 0%,transparent 60%),radial-gradient(900px 500px at 90% 10%,#1e8db3 0%,transparent 55%),linear-gradient(180deg,var(--bg2),var(--bg1));overflow-x:hidden}
+    .stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20px 30px,#fff8,transparent),radial-gradient(1.5px 1.5px at 120px 80px,#fff9,transparent),radial-gradient(2px 2px at 220px 160px,#fff7,transparent),radial-gradient(1.5px 1.5px at 320px 40px,#fffc,transparent);background-size:360px 220px;opacity:.7}
+    .wrap{max-width:980px;margin:0 auto;padding:24px 16px 40px;position:relative}
+    .hero{padding:26px 20px;border-radius:28px;background:linear-gradient(135deg,#ffffff14,#ffffff08);border:1px solid #ffffff24;box-shadow:0 20px 60px #0005;backdrop-filter:blur(8px);text-align:center;margin-bottom:18px}
+    .badge{display:inline-block;padding:7px 12px;border-radius:999px;background:#7df9ff1f;border:1px solid #7df9ff55;color:#bffcff;font-size:13px;font-weight:700;letter-spacing:.3px;margin-bottom:10px}
+    h1{margin:0;font-size:clamp(34px,7vw,56px);line-height:1.05;color:#fff6c9;text-shadow:0 6px 30px #ffd76a40}
+    .sub{margin:12px auto 0;max-width:680px;color:var(--muted);font-size:16px;line-height:1.65}
+    .toolbar{display:flex;flex-direction:column;gap:12px;margin:0 0 18px;padding:14px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff20;backdrop-filter:blur(6px)}
+    .searchRow{display:flex;align-items:center;gap:8px;position:relative}
+    .searchInput{width:100%;padding:11px 40px 11px 16px;border-radius:14px;border:1px solid #ffffff2a;background:#120d2ecc;color:var(--text);font:inherit;font-size:15px;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+    .searchInput::placeholder{color:#b6b9e6}
+    .searchInput:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ffd76a35}
+    .clearBtn{position:absolute;right:8px;border:none;background:#ffffff1f;color:#fff;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:800;cursor:pointer;display:none;align-items:center;justify-content:center}
+    .clearBtn.show{display:inline-flex}
+    .clearBtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .filterBar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .filterBtn{border:1px solid #ffffff28;background:#ffffff12;color:#e6e8ff;padding:8px 13px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s ease,background .15s ease,border-color .15s ease,color .15s ease;touch-action:manipulation}
+    .filterBtn:hover{background:#ffffff22;border-color:#ffffff48}
+    .filterBtn.active{background:linear-gradient(180deg,#ffe28a,#ffbf47);color:#2a1900;border-color:#ffe7a3;box-shadow:0 6px 16px #ffbf4738}
+    .filterBtn:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+    .countInfo{font-size:13px;color:#cfd2ff;font-weight:700;white-space:nowrap}
+    .groupSection.hidden{display:none}
+    .sectionTitle{margin:22px 4px 10px;font-size:18px;color:#ffe9a6;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .sectionCount{font-size:12px;color:#d6d9ff;background:#ffffff14;border:1px solid #ffffff22;padding:4px 10px;border-radius:999px;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:12px}
+    .card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid #ffffff22;border-radius:22px;padding:20px;min-height:210px;box-shadow:0 10px 28px #00000035;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;position:relative;overflow:hidden}
+    .card.hidden{display:none}
+    .card:hover{transform:translateY(-4px);box-shadow:0 18px 40px #00000050;border-color:#ffffff45}
+    .card:active{transform:translateY(-1px)}
+    .card:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-color:var(--accent);transform:translateY(-3px);box-shadow:0 18px 40px #00000055}
+    .icon{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:34px;background:linear-gradient(180deg,#fff3,#fff1);border:1px solid #fff3;margin-bottom:14px;box-shadow:inset 0 1px 0 #fff6}
+    .name{font-size:21px;font-weight:800;margin:0 0 8px}
+    .desc{margin:0;color:#dfe2ff;font-size:14px;line-height:1.65;flex:1}
+    .meta{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .tag{font-size:12px;color:#ffe7a3;background:#ffd76a1a;border:1px solid #ffd76a40;padding:5px 9px;border-radius:999px;font-weight:700}
+    .tag.edu{color:#bfffd0;background:#7dffb61a;border-color:#7dffb640}
+    .tag.primary{color:#bfeaff;background:#7df9ff1a;border-color:#7df9ff45}
+    .play{font-weight:800;color:#1a1a1a;background:linear-gradient(180deg,#ffe28a,#ffbf47);padding:9px 14px;border-radius:12px;font-size:14px;box-shadow:0 6px 16px #ffbf4740}
+    .emptyState{display:none;text-align:center;padding:28px 18px;margin-top:14px;border-radius:20px;background:#ffffff10;border:1px dashed #ffffff30;color:#e0e3ff}
+    .emptyState.show{display:block}
+    .emptyState p{margin:0 0 12px;font-size:15px}
+    .resetFilterBtn{border:none;background:linear-gradient(180deg,#ffe28a,#ffbf47);color:#2a1900;font:inherit;font-size:14px;font-weight:800;padding:10px 16px;border-radius:12px;cursor:pointer}
+    .footer{margin-top:24px;text-align:center;color:#bfc3ef;font-size:13px}
+    .glow{position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#fff6,transparent 65%);filter:blur(2px)}
+    @media (max-width:520px){
+      .wrap{padding:16px 12px 32px}
+      .hero{padding:20px 14px}
+      .sub{font-size:14px}
+      .toolbar{padding:12px}
+      .filterBtn{padding:7px 11px;font-size:12px}
+      .grid{grid-template-columns:1fr;gap:12px}
+      .card{min-height:0;padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="wrap">
+    <div class="hero">
+      <div class="badge">GAME BOX MINI</div>
+      <h1>Góc Game Vui</h1>
+      <p class="sub">Chọn một trò chơi để giải trí và học tập nhẹ nhàng. Tất cả chạy trực tiếp trên trình duyệt, chơi tốt trên cả điện thoại và máy tính.</p>
+    </div>
+
+    <div class="toolbar" role="region" aria-label="Tìm kiếm và lọc trò chơi">
+      <div class="searchRow">
+        <input class="searchInput" id="searchInput" type="search" placeholder="Tìm nhanh trò chơi... (ví dụ: bắt sao, màu sắc, 2048, đồng hồ)" aria-label="Tìm kiếm trò chơi" autocomplete="off" />
+        <button class="clearBtn" id="clearSearch" type="button" aria-label="Xóa từ khóa">✕</button>
+      </div>
+      <div class="filterBar">
+        <div class="filters" role="tablist" aria-label="Lọc theo nhóm trò chơi">
+          <button class="filterBtn active" type="button" data-filter="all" aria-pressed="true">Tất cả (<span data-count="all">22</span>)</button>
+          <button class="filterBtn" type="button" data-filter="fun" aria-pressed="false">🎮 Vui nhộn (<span data-count="fun">8</span>)</button>
+          <button class="filterBtn" type="button" data-filter="kids" aria-pressed="false">🐣 Bé 3-5 tuổi (<span data-count="kids">11</span>)</button>
+          <button class="filterBtn" type="button" data-filter="primary" aria-pressed="false">🎓 Tiểu học 5-8 tuổi (<span data-count="primary">3</span>)</button>
+        </div>
+        <div class="countInfo" id="countInfo">Đang hiện 22 trò chơi</div>
+      </div>
+    </div>
+
+    <section class="groupSection" data-group="fun">
+      <div class="sectionTitle"><span>🎮 Game vui nhộn</span><span class="sectionCount" data-sec-count="fun">8 trò chơi</span></div>
+      <div class="grid">
+        <a class="card" data-group="fun" href="./bat-sao/"><div class="glow"></div><div class="icon">⭐</div><h2 class="name">Bắt Sao</h2><p class="desc">Di chuyển giỏ để hứng sao rơi, né bom và lập kỷ lục điểm cao.</p><div class="meta"><span class="tag">Phản xạ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./lat-hinh/"><div class="glow"></div><div class="icon">🃏</div><h2 class="name">Lật Hình Ký Ức</h2><p class="desc">Lật thẻ và tìm các cặp giống nhau. Càng ít lượt càng giỏi.</p><div class="meta"><span class="tag">Trí nhớ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./nhay-nhay/"><div class="glow"></div><div class="icon">🟦</div><h2 class="name">Nhảy Nhảy</h2><p class="desc">Nhấn để nhảy qua chướng ngại vật. Đơn giản nhưng gây nghiện.</p><div class="meta"><span class="tag">Nhanh tay</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./chem-hoa-qua/"><div class="glow"></div><div class="icon">🍉</div><h2 class="name">Chém Hoa Quả</h2><p class="desc">Vuốt để chém hoa quả bay lên, né bom và giữ combo điểm cao.</p><div class="meta"><span class="tag">Chém nhanh</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./bao-ve-dai-ngan-ha/"><div class="glow"></div><div class="icon">🚀</div><h2 class="name">Bảo Vệ Dải Ngân Hà</h2><p class="desc">Lái phi thuyền bắn địch, nhặt nâng cấp vũ khí và bảo vệ dải ngân hà.</p><div class="meta"><span class="tag">Bắn súng</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./ne-xe/"><div class="glow"></div><div class="icon">🏎️</div><h2 class="name">Né Xe</h2><p class="desc">Lái xe né chướng ngại và thu xu trên đường cao tốc.</p><div class="meta"><span class="tag">Tốc độ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./dap-chuot/"><div class="glow"></div><div class="icon">🐹</div><h2 class="name">Đập Chuột</h2><p class="desc">Đập nhanh chuột chui lên để ghi điểm, có thanh chỉnh tốc độ.</p><div class="meta"><span class="tag">Nhanh tay</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="fun" href="./xep-so-2048/"><div class="glow"></div><div class="icon">🔢</div><h2 class="name">Xếp Số 2048</h2><p class="desc">Vuốt ghép các ô số giống nhau để tạo 2048.</p><div class="meta"><span class="tag">Giải đố</span><span class="play">Chơi</span></div></a>
+      </div>
+    </section>
+
+    <section class="groupSection" data-group="kids">
+      <div class="sectionTitle"><span>🐣 Học mà chơi (bé 3–5 tuổi)</span><span class="sectionCount" data-sec-count="kids">11 trò chơi</span></div>
+      <div class="grid">
+        <a class="card" data-group="kids" href="./mau-sac/"><div class="glow"></div><div class="icon">🎨</div><h2 class="name">Bé Chọn Màu</h2><p class="desc">12 màu sắc + 5 chủ đề: màu cơ bản, đồ vật, trái cây &amp; động vật, xe cộ, quần áo.</p><div class="meta"><span class="tag edu">Màu sắc</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./dem-vat/"><div class="glow"></div><div class="icon">🍎</div><h2 class="name">Đếm Vật Vui</h2><p class="desc">Đếm đồ vật dễ thương và chọn số đúng từ 1 đến 5.</p><div class="meta"><span class="tag edu">Đếm số</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./hinh-vui/"><div class="glow"></div><div class="icon">🔷</div><h2 class="name">Hình Dạng Vui</h2><p class="desc">Tìm hình tròn, vuông, tam giác, ngôi sao, trái tim theo yêu cầu.</p><div class="meta"><span class="tag edu">Hình dạng</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./dong-vat/"><div class="glow"></div><div class="icon">🐶</div><h2 class="name">Bé Đoán Con Vật</h2><p class="desc">Nghe câu đố vui và chọn đúng con vật. Dễ thương cho bé 3–5 tuổi.</p><div class="meta"><span class="tag edu">Động vật</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./to-nho/"><div class="glow"></div><div class="icon">🐘</div><h2 class="name">To Hay Nhỏ</h2><p class="desc">Nhìn hình và chọn con nào to hơn hoặc nhỏ hơn. Dễ hiểu cho bé 3–5 tuổi.</p><div class="meta"><span class="tag edu">So sánh</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./trai-cay/"><div class="glow"></div><div class="icon">🍓</div><h2 class="name">Đố Vui Trái Cây</h2><p class="desc">Nghe câu đố vui và chọn đúng trái cây. Bé vừa chơi vừa học tên quả.</p><div class="meta"><span class="tag edu">Trái cây</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./abc-vui/"><div class="glow"></div><div class="icon">🔤</div><h2 class="name">Bé Học Chữ ABC</h2><p class="desc">Học chữ cái ABC (A–Z chia nhóm dễ đến khó) kèm hình minh họa và giọng đọc.</p><div class="meta"><span class="tag edu">Chữ cái</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./cam-xuc/"><div class="glow"></div><div class="icon">😊</div><h2 class="name">Bé Đoán Cảm Xúc</h2><p class="desc">Nhìn khuôn mặt và chọn cảm xúc đúng: vui, buồn, giận, ngạc nhiên, sợ.</p><div class="meta"><span class="tag edu">Cảm xúc</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./phuong-tien/"><div class="glow"></div><div class="icon">🚒</div><h2 class="name">Bé Biết Xe Cộ</h2><p class="desc">Nhận biết xe cứu hỏa, máy bay, tàu thuyền và phương tiện quen thuộc.</p><div class="meta"><span class="tag edu">Xe cộ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./rau-cu-qua/"><div class="glow"></div><div class="icon">🥕</div><h2 class="name">Rau Củ Quả Vui</h2><p class="desc">Tìm đúng rau, củ, quả quen thuộc trong bữa ăn hằng ngày.</p><div class="meta"><span class="tag edu">Rau củ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="kids" href="./so-sanh-nho/"><div class="glow"></div><div class="icon">🔟</div><h2 class="name">Bé Tìm Số Lớn Nhỏ</h2><p class="desc">Chọn số lớn nhất hoặc nhỏ nhất trong các số 1–10. Luyện cảm giác về số.</p><div class="meta"><span class="tag edu">Số học</span><span class="play">Chơi</span></div></a>
+      </div>
+    </section>
+
+    <section class="groupSection" data-group="primary">
+      <div class="sectionTitle"><span>🎓 Luyện trí tuệ (5–8 tuổi)</span><span class="sectionCount" data-sec-count="primary">3 trò chơi</span></div>
+      <div class="grid">
+        <a class="card" data-group="primary" href="./phep-tinh-nhanh/"><div class="glow"></div><div class="icon">🧮</div><h2 class="name">Phép Tính Nhanh</h2><p class="desc">Bé chọn đáp án đúng cho phép cộng, trừ, nhân để ghi điểm và lên cấp.</p><div class="meta"><span class="tag primary">Toán</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./ghep-chu-vui/"><div class="glow"></div><div class="icon">🧩</div><h2 class="name">Ghép Chữ Vui</h2><p class="desc">Nhìn hình gợi ý và ghép chữ cái thành từ tiếng Việt có dấu chuẩn.</p><div class="meta"><span class="tag primary">Ghép chữ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./gio-nao-roi/"><div class="glow"></div><div class="icon">🕒</div><h2 class="name">Giờ Nào Rồi?</h2><p class="desc">Nhìn đồng hồ kim và chọn giờ đúng, luyện kỹ năng xem giờ.</p><div class="meta"><span class="tag primary">Xem giờ</span><span class="play">Chơi</span></div></a>
+      </div>
+    </section>
+
+    <div class="emptyState" id="emptyState">
+      <p>Không tìm thấy trò chơi nào khớp với từ khóa của bạn.</p>
+      <button class="resetFilterBtn" id="resetFilters" type="button">Hiện tất cả trò chơi</button>
+    </div>
+
+    <div class="footer">Mẹo: thêm trang này vào màn hình chính để chơi như app.</div>
+  </div>
+  <script>
+    (() => {
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearch');
+      const filterBtns = Array.from(document.querySelectorAll('.filterBtn'));
+      const sections = Array.from(document.querySelectorAll('.groupSection'));
+      const cards = Array.from(document.querySelectorAll('.card'));
+      const countInfo = document.getElementById('countInfo');
+      const emptyState = document.getElementById('emptyState');
+      const resetFiltersBtn = document.getElementById('resetFilters');
+
+      let activeFilter = 'all';
+
+      function normalize(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .trim();
+      }
+
+      const cardIndex = cards.map((card) => ({
+        el: card,
+        group: card.dataset.group || 'fun',
+        text: normalize(card.textContent)
+      }));
+
+      function applyFilters() {
+        const q = normalize(searchInput.value);
+        clearBtn.classList.toggle('show', searchInput.value.length > 0);
+
+        const groupVisible = { fun: 0, kids: 0, primary: 0 };
+        let totalVisible = 0;
+
+        for (const item of cardIndex) {
+          const matchGroup = activeFilter === 'all' || item.group === activeFilter;
+          const matchQuery = !q || item.text.includes(q);
+          const visible = matchGroup && matchQuery;
+          item.el.classList.toggle('hidden', !visible);
+          if (visible) {
+            totalVisible++;
+            if (groupVisible[item.group] !== undefined) groupVisible[item.group]++;
+          }
+        }
+
+        for (const sec of sections) {
+          const g = sec.dataset.group;
+          const count = groupVisible[g] || 0;
+          sec.classList.toggle('hidden', count === 0);
+          const badge = sec.querySelector('[data-sec-count]');
+          if (badge) badge.textContent = count + ' trò chơi';
+        }
+
+        countInfo.textContent = `Đang hiện ${totalVisible} / ${cards.length} trò chơi`;
+        emptyState.classList.toggle('show', totalVisible === 0);
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter || 'all';
+          filterBtns.forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle('active', isActive);
+            b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          });
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchInput.focus();
+        applyFilters();
+      });
+      resetFiltersBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        activeFilter = 'all';
+        filterBtns.forEach((b) => {
+          const isActive = b.dataset.filter === 'all';
+          b.classList.toggle('active', isActive);
+          b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+        applyFilters();
+      });
+
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>

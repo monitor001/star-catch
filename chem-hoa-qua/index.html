@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chém Hoa Quả</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding:8px 10px 10px;background:radial-gradient(circle at top,#5a2a1a,#1a0f12 60%,#0b0709);color:#fff7f0;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+    .wrap{width:min(560px,100%);text-align:center;padding-top:2px}
+    h1{margin:0 0 2px;font-size:clamp(22px,5.5vw,34px);line-height:1.1;color:#ffe0b8;text-shadow:0 4px 24px #ff9a4a50}
+    .sub{margin:0 0 6px;color:#f2d4bf;font-size:13px;line-height:1.35}
+    .hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+    .pill{background:#ffffff14;border:1px solid #ffffff28;padding:6px 10px;border-radius:999px;font-weight:700;backdrop-filter:blur(4px);font-size:13px;line-height:1}
+    .pill b{color:#ffd27a}
+    .stage{position:relative;width:100%;max-width:520px;margin:0 auto}
+    canvas{width:min(100%,max(180px,calc((100dvh - 205px) * 2 / 3)));max-width:520px;height:auto;aspect-ratio:2 / 3;display:block;margin:0 auto;border-radius:20px;border:2px solid #ffffff2a;box-shadow:0 18px 50px #000a;background:linear-gradient(180deg,#3a1d18,#1a1012);touch-action:none}
+    .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+    .overlay.hidden{display:none}
+    .card{background:#1a1012e6;border:1px solid #ffffff2a;border-radius:22px;padding:24px 20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;box-shadow:0 10px 30px #0008}
+    .card h2{margin:0 0 8px;font-size:28px;color:#ffe6bf}
+    .card p{margin:0 0 14px;color:#f0d9ca;line-height:1.65}
+    .btn{border:none;background:linear-gradient(180deg,#ffd08a,#ff9a4a);color:#4a2208;font-weight:800;padding:11px 20px;border-radius:12px;cursor:pointer;font-size:16px}
+    .row{margin-top:8px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    a.back{color:#ffd9c2;text-decoration:none;font-weight:700;padding:10px 10px;font-size:14px}
+    .note{margin-top:6px;color:#e7c8b4;font-size:12px}
+    @media (max-height: 740px){
+      .sub{display:none}
+      canvas{width:min(100%,max(180px,calc((100dvh - 165px) * 2 / 3)))}
+      h1{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🍉 Chém Hoa Quả</h1>
+    <p class="sub">Vuốt qua hoa quả để chém. Chém nhiều quả trong 1 nhát để ăn COMBO!</p>
+    <div class="hud">
+      <div class="pill">Điểm: <b id="score">0</b></div>
+      <div class="pill">Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">Mạng: <b id="lives">❤❤❤</b></div>
+    </div>
+    <div class="stage">
+      <canvas id="c" width="540" height="810"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h2 id="ovTitle">Sẵn sàng?</h2>
+          <p id="ovText">Giữ và vuốt để chém hoa quả bay lên. Chém từ 2 quả trở lên trong 1 nhát vuốt sẽ thưởng thêm điểm Combo! Né bom và đừng để hoa quả rơi mất.</p>
+          <button class="btn" id="startBtn" type="button">Chơi ngay</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="restart" type="button">Chơi lại</button>
+      <a class="back" href="../">← Về Game Box</a>
+    </div>
+    <div class="note">Điều khiển: giữ và vuốt trên màn hình cảm ứng hoặc chuột.</div>
+  </div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const livesEl = document.getElementById('lives');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restart');
+
+  const BEST_KEY = 'fruit-best-v1';
+  function loadBest() {
+    try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (_) {}
+  }
+
+  let best = loadBest();
+  bestEl.textContent = best;
+
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    try {
+      const c = ensureAudio();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), c.currentTime + delay + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfx = {
+    slice() { beep(900, 0.06, 'sawtooth', 0.035, -400); beep(1200, 0.05, 'sine', 0.03, 0, 0.02); },
+    combo() { beep(660, 0.07, 'triangle', 0.05, 180); beep(990, 0.08, 'sine', 0.05, 220, 0.05); beep(1320, 0.12, 'sine', 0.05, 0, 0.1); },
+    bomb() { beep(120, 0.28, 'sawtooth', 0.07, -50); },
+    miss() { beep(240, 0.12, 'triangle', 0.04, -60); },
+    start() { beep(500, 0.08, 'triangle', 0.04, 200); },
+    over() { beep(220, 0.2, 'triangle', 0.05, -80); }
+  };
+
+  const fruitsDef = [
+    { name: 'Dưa hấu', color: '#4cc96a', inner: '#ff6b7f', r: 38, score: 10 },
+    { name: 'Cam', color: '#ffb04a', inner: '#ffd27d', r: 30, score: 10 },
+    { name: 'Chanh', color: '#d8f06a', inner: '#fff7a8', r: 28, score: 10 },
+    { name: 'Nho', color: '#a06bff', inner: '#d6b7ff', r: 28, score: 12 },
+    { name: 'Dứa', color: '#ffd65a', inner: '#fff0a6', r: 34, score: 12 }
+  ];
+
+  let items, splats, particles, slash, floatTexts, score, lives, running, over, spawnT, last, shake;
+  let comboCount = 0;
+  let comboTimer = 0;
+  let comboX = 270;
+  let comboY = 400;
+
+  function addFloatText(x, y, text, color, size = 24) {
+    const cx = Math.max(90, Math.min(canvas.width - 90, x));
+    const cy = Math.max(70, Math.min(canvas.height - 70, y));
+    floatTexts.push({ x: cx, y: cy, text, color, size, life: 0.95, max: 0.95, vy: -75 });
+  }
+
+  function flushCombo() {
+    if (comboCount >= 2 && running) {
+      const bonus = comboCount * 10;
+      score += bonus;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        saveBest(best);
+        bestEl.textContent = best;
+      }
+      addFloatText(comboX, comboY - 24, `+COMBO x${comboCount}! (+${bonus})`, '#ffe66d', 30);
+      addParticles(comboX, comboY, '#ffe66d', 18, 1.1);
+      sfx.combo();
+    }
+    comboCount = 0;
+    comboTimer = 0;
+  }
+
+  function reset() {
+    items = []; splats = []; particles = []; slash = []; floatTexts = [];
+    score = 0; lives = 3; running = false; over = false; spawnT = 0.4; last = 0; shake = 0;
+    comboCount = 0; comboTimer = 0;
+    scoreEl.textContent = '0'; livesEl.textContent = '❤❤❤';
+    ovTitle.textContent = 'Sẵn sàng?';
+    ovText.textContent = 'Giữ và vuốt để chém hoa quả bay lên. Chém từ 2 quả trở lên trong 1 nhát vuốt sẽ thưởng thêm điểm Combo! Né bom và đừng để hoa quả rơi mất.';
+    startBtn.textContent = 'Chơi ngay';
+    overlay.classList.remove('hidden');
+    draw();
+  }
+
+  function start() {
+    if (over) reset();
+    running = true;
+    overlay.classList.add('hidden');
+    ensureAudio();
+    sfx.start();
+  }
+
+  function end() {
+    if (over) return;
+    flushCombo();
+    over = true; running = false;
+    slicing = false; lastP = null;
+    sfx.over();
+    if (score > best) {
+      best = score;
+      saveBest(best);
+      bestEl.textContent = best;
+    }
+    ovTitle.textContent = 'Kết thúc!';
+    ovText.textContent = `Bạn đạt ${score} điểm. Kỷ lục: ${best} điểm. Bấm chơi lại để thử lần nữa.`;
+    startBtn.textContent = 'Chơi lại';
+    overlay.classList.remove('hidden');
+  }
+
+  function makeLaunchVx(x, vy) {
+    // Flight duration ~ 2 * |vy| / gravity; aim toward central safe zone [140..400]
+    const flightTime = (2 * Math.abs(vy)) / 1400;
+    const targetX = canvas.width / 2 + (Math.random() - 0.5) * 200;
+    return (targetX - x) / Math.max(1.2, flightTime);
+  }
+
+  function spawn() {
+    const bombChance = Math.min(0.22, 0.08 + score / 800);
+    const isBomb = Math.random() < bombChance;
+    const def = fruitsDef[Math.floor(Math.random() * fruitsDef.length)];
+    const fromLeft = Math.random() < 0.5;
+    const x = fromLeft ? 85 + Math.random() * 140 : canvas.width - 85 - Math.random() * 140;
+    const vy = -(980 + Math.random() * 220);
+    const vx = makeLaunchVx(x, vy);
+    items.push({
+      type: isBomb ? 'bomb' : 'fruit',
+      def, x, y: canvas.height + 50, vx, vy, r: isBomb ? 34 : def.r,
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 4, sliced: false, missed: false
+    });
+    if (!isBomb && Math.random() < 0.42) {
+      const def2 = fruitsDef[Math.floor(Math.random() * fruitsDef.length)];
+      const x2 = 95 + Math.random() * (canvas.width - 190);
+      const vy2 = -(1020 + Math.random() * 200);
+      const vx2 = makeLaunchVx(x2, vy2);
+      items.push({
+        type: 'fruit', def: def2, x: x2, y: canvas.height + 60, vx: vx2, vy: vy2,
+        r: def2.r, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 4, sliced: false, missed: false
+      });
+    }
+  }
+
+  function addParticles(x, y, color, count, spread = 1) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (40 + Math.random() * 260) * spread;
+      const life = 0.5 + Math.random() * 0.5;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life, max: life, r: 2 + Math.random() * 4, color });
+    }
+  }
+  function addSplat(x, y, color) {
+    splats.push({ x, y, r: 20 + Math.random() * 20, a: 0.5, color, life: 1.2 });
+  }
+
+  function sliceAt(p1, p2) {
+    if (!running) return;
+    for (const it of items) {
+      if (it.sliced) continue;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const len2 = dx * dx + dy * dy || 1;
+      let t = ((it.x - p1.x) * dx + (it.y - p1.y) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      const px = p1.x + dx * t, py = p1.y + dy * t;
+      const dist = Math.hypot(it.x - px, it.y - py);
+      if (dist < it.r + 8) {
+        it.sliced = true;
+        if (it.type === 'bomb') {
+          comboCount = 0; comboTimer = 0;
+          addParticles(it.x, it.y, '#ffb36b', 18, 1.1);
+          addParticles(it.x, it.y, '#888', 12, 0.8);
+          addFloatText(it.x, it.y - 10, 'BÙM! -1❤', '#ff8080', 26);
+          shake = 10;
+          lives = Math.max(0, lives - 1);
+          livesEl.textContent = '❤'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives));
+          sfx.bomb();
+          if (lives <= 0) { end(); return; }
+        } else {
+          score += it.def.score;
+          scoreEl.textContent = score;
+          if (score > best) {
+            best = score;
+            saveBest(best);
+            bestEl.textContent = best;
+          }
+          addParticles(it.x, it.y, it.def.inner, 14, 1);
+          addParticles(it.x, it.y, it.def.color, 10, 0.8);
+          addSplat(it.x, it.y, it.def.inner);
+          addFloatText(it.x, it.y - 8, '+' + it.def.score, '#fff6d6', 22);
+          sfx.slice();
+
+          if (comboTimer > 0) comboCount += 1;
+          else comboCount = 1;
+          comboTimer = 0.22;
+          comboX = it.x;
+          comboY = it.y;
+        }
+      }
+    }
+  }
+
+  let slicing = false, lastP = null;
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    slicing = true;
+    lastP = pos(e);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!running && !over) start();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!slicing) return;
+    const p = pos(e);
+    slash.push({ x: p.x, y: p.y, life: 0.25, max: 0.25 });
+    if (slash.length > 18) slash.shift();
+    if (lastP) sliceAt(lastP, p);
+    lastP = p;
+  });
+  function endSlice() {
+    slicing = false;
+    lastP = null;
+    if (comboCount >= 2) flushCombo();
+    else { comboCount = 0; comboTimer = 0; }
+  }
+  canvas.addEventListener('pointerup', endSlice);
+  canvas.addEventListener('pointerleave', endSlice);
+  canvas.addEventListener('pointercancel', endSlice);
+
+  function update(dt) {
+    if (running) {
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) flushCombo();
+      }
+      spawnT -= dt;
+      if (spawnT <= 0) {
+        spawn();
+        spawnT = Math.max(0.45, 1.0 - score * 0.002) * (0.75 + Math.random() * 0.5);
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.vy += 1400 * dt;
+        it.x += it.vx * dt;
+        it.y += it.vy * dt;
+        it.rot += it.vr * dt;
+        if (!it.sliced && it.type === 'fruit' && it.vy > 0 && it.y > canvas.height + 70 && !it.missed) {
+          it.missed = true;
+          lives = Math.max(0, lives - 1);
+          livesEl.textContent = '❤'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives));
+          sfx.miss();
+          if (lives <= 0) { end(); break; }
+        }
+        if (it.sliced || it.y > canvas.height + 120) {
+          items.splice(i, 1);
+        }
+      }
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = splats.length - 1; i >= 0; i--) {
+      splats[i].life -= dt;
+      if (splats[i].life <= 0) splats.splice(i, 1);
+    }
+    for (let i = slash.length - 1; i >= 0; i--) {
+      slash[i].life -= dt;
+      if (slash[i].life <= 0) slash.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+  }
+
+  function drawFruit(it) {
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(4, 6, it.r * 0.95, it.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(-it.r * 0.3, -it.r * 0.3, it.r * 0.2, 0, 0, it.r);
+    g.addColorStop(0, '#fff8'); g.addColorStop(0.2, it.def.inner); g.addColorStop(1, it.def.color);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6ad06a'; ctx.beginPath(); ctx.ellipse(it.r * 0.1, -it.r * 0.9, 10, 5, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6a3b1f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -it.r * 0.6); ctx.lineTo(0, -it.r - 6); ctx.stroke();
+    ctx.restore();
+  }
+  function drawBomb(it) {
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot * 0.3);
+    const g = ctx.createRadialGradient(-it.r * 0.3, -it.r * 0.3, it.r * 0.2, 0, 0, it.r);
+    g.addColorStop(0, '#777'); g.addColorStop(1, '#1b1b1f');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(it.r * 0.4, -it.r * 0.7); ctx.quadraticCurveTo(it.r * 0.9, -it.r * 1.1, it.r * 0.6, -it.r * 1.3); ctx.stroke();
+    ctx.fillStyle = '#ffb04a'; ctx.beginPath(); ctx.arc(it.r * 0.6, -it.r * 1.3, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠', 0, 4);
+    ctx.restore();
+  }
+  function draw() {
+    ctx.save();
+    let sx = 0, sy = 0;
+    if (shake > 0) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(sx, sy);
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, '#4a2218'); bg.addColorStop(0.6, '#241214'); bg.addColorStop(1, '#140b0d');
+    ctx.fillStyle = bg; ctx.fillRect(-20, -20, canvas.width + 40, canvas.height + 40);
+    ctx.strokeStyle = 'rgba(255,220,180,0.06)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(120 + i * 90, 520, 220, Math.PI, 0); ctx.stroke(); }
+
+    for (const s of splats) {
+      ctx.globalAlpha = Math.max(0, s.life / 1.2) * 0.35;
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.4, s.r, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const it of items) { if (it.type === 'bomb') drawBomb(it); else drawFruit(it); }
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (slash.length > 1) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 1; i < slash.length; i++) {
+        const a = slash[i].life / slash[i].max;
+        ctx.strokeStyle = `rgba(255,255,240,${a * 0.9})`;
+        ctx.lineWidth = 2 + 10 * a;
+        ctx.beginPath(); ctx.moveTo(slash[i - 1].x, slash[i - 1].y); ctx.lineTo(slash[i].x, slash[i].y); ctx.stroke();
+      }
+    }
+    for (const ft of floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / ft.max));
+      ctx.font = `800 ${ft.size}px Segoe UI, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!last) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt);
+    draw();
+  }
+
+  startBtn.addEventListener('click', start);
+  restartBtn.addEventListener('click', () => { reset(); start(); });
+  window.addEventListener('keydown', (e) => {
+    if ((e.code === 'Space' || e.code === 'Enter') && !running) {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'A' || tag === 'BUTTON') return;
+      e.preventDefault();
+      start();
+    }
+  });
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

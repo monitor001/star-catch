@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ghép Chữ Vui</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100dvh; overflow-x: hidden; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10px 12px 18px;
+      background: linear-gradient(180deg, #ffecd2, #fcb69f);
+      color: #5a3a2a;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .wrap { width: min(560px, 100%); text-align: center; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #fffaf5;
+      color: #7a3f2a;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+      border: 2px solid #ffd8c2;
+      box-shadow: 0 5px 14px rgba(122, 63, 42, 0.12);
+      white-space: nowrap;
+    }
+    .back-btn:active { transform: scale(0.97); }
+    .mute-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #fffaf5;
+      color: #7a3f2a;
+      border: 2px solid #ffd8c2;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(122, 63, 42, 0.12);
+      touch-action: manipulation;
+    }
+    .mute-btn:active { transform: scale(0.96); }
+    .mute-btn[aria-pressed="false"] { opacity: 0.82; background: #f3e4da; }
+    h1 { margin: 0 0 2px; font-size: clamp(24px, 6vw, 36px); color: #7a3f2a; }
+    .sub { margin: 0 0 8px; color: #7a5a4a; font-size: 14px; font-weight: 600; }
+    .hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill {
+      background: #fff8f1;
+      border: 2px solid #ffd8c2;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .pill b { color: #e06a3a; }
+    .card {
+      background: #fffaf6;
+      border-radius: 24px;
+      padding: 18px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1);
+      border: 2px solid #ffe3d2;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .emoji { font-size: 72px; line-height: 1; margin: 4px 0 8px; }
+    .hint { font-size: 15px; color: #8a5a48; font-weight: 700; margin-bottom: 10px; }
+    .slots, .letters {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 58px;
+      margin: 10px 0;
+    }
+    .slot, .letter {
+      width: 54px;
+      height: 58px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 28px;
+      font-weight: 900;
+      touch-action: manipulation;
+    }
+    .slot {
+      background: #fff;
+      border: 2px dashed #f0bfa8;
+      color: #d06a4a;
+      padding: 0;
+      cursor: default;
+    }
+    .slot.filled {
+      border-style: solid;
+      border-color: #e99a74;
+      background: #fff0e8;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #f2c4ab;
+    }
+    .slot.filled:active { transform: translateY(1px); }
+    .letter {
+      background: linear-gradient(180deg, #fff, #ffe8da);
+      border: 2px solid #f2c9b3;
+      color: #7a3f2a;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #efc2a8;
+    }
+    .letter:active { transform: translateY(2px); box-shadow: 0 2px 0 #efc2a8; }
+    .letter.used { opacity: 0.35; cursor: default; }
+    .msg { min-height: 30px; margin-top: 10px; font-size: 18px; font-weight: 800; color: #7a4a3a; }
+    .row { margin-top: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      border: none;
+      background: linear-gradient(180deg, #ffbf8a, #ff8f5a);
+      color: #6a2f14;
+      font-family: inherit;
+      font-weight: 800;
+      padding: 10px 18px;
+      min-height: 46px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow: 0 5px 0 #e07a48;
+      touch-action: manipulation;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 3px 0 #e07a48; }
+    .btn2 {
+      background: linear-gradient(180deg, #fff, #ffe8da);
+      color: #7a3f2a;
+      box-shadow: 0 5px 0 #efc2a8;
+      border: 2px solid #f2c9b3;
+    }
+    .btn2:active { box-shadow: 0 3px 0 #efc2a8; }
+    .btn-speak {
+      background: linear-gradient(180deg, #fff9d6, #ffe58f);
+      color: #7a4c00;
+      border: 2px solid #f4cf6a;
+      box-shadow: 0 5px 0 #e1b84d;
+    }
+    .btn-speak:active { box-shadow: 0 3px 0 #e1b84d; }
+    .note { margin-top: 10px; color: #7a5a4a; font-size: 13px; font-weight: 600; }
+    @media (max-width: 420px) {
+      .card { padding: 14px 10px; }
+      .slot, .letter { width: 48px; height: 52px; font-size: 25px; }
+      .pill { font-size: 13px; padding: 6px 10px; }
+      .btn { flex: 1 1 95px; padding: 10px 12px; font-size: 14px; }
+    }
+    @media (max-height: 740px) {
+      .sub { display: none; }
+      .emoji { font-size: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>🧩 Ghép Chữ Vui</h1>
+    <p class="sub">Nhìn hình và ghép các chữ cái thành từ tiếng Việt đúng nhé!</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🔤 Từ: <b id="count">1</b>/10</div>
+    </div>
+    <div class="card">
+      <div class="emoji" id="emoji">🍎</div>
+      <div class="hint" id="hint">Đây là gì?</div>
+      <div class="slots" id="slots" aria-label="Các ô chữ đã chọn"></div>
+      <div class="letters" id="letters" aria-label="Các chữ cái để ghép"></div>
+      <div class="msg" id="msg">Bé chạm chữ cái để ghép từ nhé!</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn2" id="clearBtn" type="button">Xóa</button>
+      <button class="btn" id="nextBtn" type="button">Từ khác ➡️</button>
+    </div>
+    <div class="note">Mẹo cho bé: chạm vào ô chữ đã điền để gỡ riêng chữ đó ra nhé!</div>
+  </div>
+<script>
+(() => {
+  'use strict';
+
+  const WORDS = [
+    { w: 'TÁO', emoji: '🍎', hint: 'Một loại quả màu đỏ, ăn giòn ngọt', read: 'quả táo' },
+    { w: 'CAM', emoji: '🍊', hint: 'Quả màu cam, có nhiều vitamin C', read: 'quả cam' },
+    { w: 'GÀ',  emoji: '🐔', hint: 'Con vật gáy ò ó o mỗi sáng', read: 'con gà' },
+    { w: 'MÈO', emoji: '🐱', hint: 'Con vật kêu meo meo dễ thương', read: 'con mèo' },
+    { w: 'CHÓ', emoji: '🐶', hint: 'Bạn nhỏ trung thành, kêu gâu gâu', read: 'con chó' },
+    { w: 'CÁ',  emoji: '🐟', hint: 'Con vật bơi lội dưới nước', read: 'con cá' },
+    { w: 'GHẾ', emoji: '🪑', hint: 'Đồ vật dùng để ngồi', read: 'cái ghế' },
+    { w: 'SỮA', emoji: '🥛', hint: 'Đồ uống màu trắng rất bổ dưỡng', read: 'ly sữa' },
+    { w: 'BÚT', emoji: '✏️', hint: 'Đồ dùng để bé viết và vẽ', read: 'cây bút' },
+    { w: 'NHÀ', emoji: '🏠', hint: 'Nơi gia đình bé sinh sống', read: 'ngôi nhà' },
+    { w: 'HOA', emoji: '🌸', hint: 'Nở đẹp và có hương thơm', read: 'bông hoa' },
+    { w: 'XE',  emoji: '🚗', hint: 'Phương tiện chạy trên đường', read: 'chiếc xe' },
+    { w: 'MÂY', emoji: '☁️', hint: 'Trôi bồng bềnh trên bầu trời', read: 'đám mây' },
+    { w: 'ONG', emoji: '🐝', hint: 'Con vật chăm chỉ hút mật hoa', read: 'con ong' },
+    { w: 'VỊT', emoji: '🦆', hint: 'Con vật kêu cạp cạp và biết bơi', read: 'con vịt' }
+  ];
+
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const countEl = document.getElementById('count');
+  const emojiEl = document.getElementById('emoji');
+  const hintEl = document.getElementById('hint');
+  const slotsEl = document.getElementById('slots');
+  const lettersEl = document.getElementById('letters');
+  const msgEl = document.getElementById('msg');
+  const clearBtn = document.getElementById('clearBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const BEST_KEY = 'word-best-v1';
+  let best = 0;
+  try {
+    const raw = Number(localStorage.getItem(BEST_KEY));
+    if (Number.isFinite(raw) && raw > 0) best = Math.floor(raw);
+  } catch (_) {
+    best = 0;
+  }
+  bestEl.textContent = String(best);
+
+  let pool = [];
+  let idx = 0;
+  let score = 0;
+  let current = null;
+  let currentChars = [];
+  let currentLetters = [];
+  let picked = [];
+  let locked = false;
+  let soundOn = true;
+  let audioCtx = null;
+  let nextTimer = null;
+  let wrongTimer = null;
+  let roundTimer = null;
+  let wordToken = 0;
+
+  function saveBest() {
+    try {
+      localStorage.setItem(BEST_KEY, String(best));
+    } catch (_) {}
+  }
+
+  function clearTimers() {
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    clearTimeout(wrongTimer);
+    wrongTimer = null;
+    clearTimeout(roundTimer);
+    roundTimer = null;
+  }
+
+  function stopSpeech() {
+    try {
+      if ('speechSynthesis' in window && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function speak(text) {
+    if (!soundOn || !text) return;
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = 'vi-VN';
+      utter.rate = 0.94;
+      utter.pitch = 1.05;
+      try {
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+        if (vi) utter.voice = vi;
+      } catch (_) {}
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.14, slide = 0, delay = 0) {
+    if (!soundOn) return;
+    const c = ensureAudio();
+    if (!c) return;
+    try {
+      const start = c.currentTime + delay;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, start);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), start + dur);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(start);
+      o.stop(start + dur + 0.02);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    tap() { beep(520, 0.05, 'sine', 0.1, 100); },
+    good() {
+      beep(660, 0.09, 'sine', 0.15, 120);
+      beep(990, 0.14, 'sine', 0.16, 0, 0.08);
+    },
+    bad() { beep(220, 0.15, 'triangle', 0.12, -50); },
+    win() {
+      beep(523, 0.09, 'sine', 0.15, 0);
+      beep(784, 0.11, 'sine', 0.16, 0, 0.1);
+      beep(1047, 0.18, 'sine', 0.17, 0, 0.2);
+    }
+  };
+
+  function shuffle(a) {
+    const arr = a.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function makeScrambledLetters(word) {
+    const chars = Array.from(word.normalize('NFC'));
+    const tiles = chars.map((ch, i) => ({ ch, id: 't' + i + '_' + Math.random().toString(36).slice(2, 7) }));
+    const uniqueCount = new Set(chars).size;
+    if (chars.length <= 1 || uniqueCount <= 1) {
+      return tiles;
+    }
+    if (chars.length === 2) {
+      return [tiles[1], tiles[0]];
+    }
+    let scrambled = tiles;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      scrambled = shuffle(tiles);
+      if (scrambled.map(t => t.ch).join('') !== chars.join('')) {
+        return scrambled;
+      }
+    }
+    return tiles.slice(1).concat([tiles[0]]);
+  }
+
+  function startRound(shouldSpeak = true) {
+    clearTimers();
+    pool = shuffle(WORDS).slice(0, 10);
+    idx = 0;
+    score = 0;
+    scoreEl.textContent = '0';
+    loadWord(shouldSpeak);
+  }
+
+  function loadWord(shouldSpeak = true) {
+    clearTimers();
+    wordToken += 1;
+    locked = false;
+    current = pool[idx];
+    currentChars = Array.from(current.w.normalize('NFC'));
+    currentLetters = makeScrambledLetters(current.w);
+    picked = [];
+
+    emojiEl.textContent = current.emoji;
+    hintEl.textContent = current.hint;
+    countEl.textContent = String(idx + 1);
+    msgEl.textContent = 'Bé chạm chữ cái để ghép từ nhé!';
+    msgEl.style.color = '#7a4a3a';
+    render();
+
+    if (shouldSpeak) {
+      speak('Bé hãy ghép từ nhé! Gợi ý: ' + current.hint);
+    }
+  }
+
+  function render() {
+    slotsEl.innerHTML = '';
+    lettersEl.innerHTML = '';
+
+    currentChars.forEach((_, i) => {
+      const slotBtn = document.createElement('button');
+      slotBtn.type = 'button';
+      const item = picked[i];
+      slotBtn.className = 'slot' + (item ? ' filled' : '');
+      slotBtn.textContent = item ? item.ch : '';
+      slotBtn.disabled = !item || locked;
+      if (item) {
+        slotBtn.setAttribute('aria-label', 'Bỏ chữ ' + item.ch);
+        slotBtn.addEventListener('click', () => {
+          if (locked) return;
+          ensureAudio();
+          picked.splice(i, 1);
+          sfx.tap();
+          render();
+        });
+      } else {
+        slotBtn.setAttribute('aria-label', 'Ô trống số ' + (i + 1));
+      }
+      slotsEl.appendChild(slotBtn);
+    });
+
+    currentLetters.forEach(obj => {
+      const isUsed = picked.some(p => p.id === obj.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'letter' + (isUsed ? ' used' : '');
+      b.textContent = obj.ch;
+      b.disabled = isUsed || locked;
+      b.setAttribute('aria-label', 'Chọn chữ ' + obj.ch);
+      b.addEventListener('click', () => {
+        if (locked) return;
+        ensureAudio();
+        if (picked.some(p => p.id === obj.id)) return;
+        if (picked.length >= currentChars.length) return;
+        picked.push(obj);
+        sfx.tap();
+        render();
+        if (picked.length === currentChars.length) check();
+      });
+      lettersEl.appendChild(b);
+    });
+  }
+
+  function check() {
+    const myToken = wordToken;
+    const answer = picked.map(p => p.ch).join('');
+    const target = currentChars.join('');
+
+    if (answer === target) {
+      locked = true;
+      render();
+      score += 10;
+      scoreEl.textContent = String(score);
+      if (score > best) {
+        best = score;
+        saveBest();
+        bestEl.textContent = String(best);
+      }
+      msgEl.textContent = `Đúng rồi! ${current.w} — Bé giỏi quá! 🎉`;
+      msgEl.style.color = '#2e8a4a';
+      sfx.good();
+      speak(`Đúng rồi! Đây là ${current.read}! Bé giỏi quá!`);
+
+      clearTimers();
+      nextTimer = setTimeout(() => {
+        if (myToken !== wordToken) return;
+        idx += 1;
+        if (idx >= pool.length) {
+          msgEl.textContent = `Hoàn thành! Bé được ${score} điểm 🎉`;
+          sfx.win();
+          speak(`Hoàn thành rồi! Bé được ${score} điểm! Bé giỏi quá!`);
+          roundTimer = setTimeout(() => {
+            if (myToken === wordToken) {
+              startRound(true);
+            }
+          }, 1800);
+        } else {
+          loadWord(true);
+        }
+      }, 1200);
+    } else {
+      locked = true;
+      render();
+      msgEl.textContent = 'Chưa đúng rồi, bé thử ghép lại nhé!';
+      msgEl.style.color = '#c44a3a';
+      sfx.bad();
+      clearTimeout(wrongTimer);
+      wrongTimer = setTimeout(() => {
+        if (myToken !== wordToken) return;
+        wrongTimer = null;
+        locked = false;
+        picked = [];
+        render();
+      }, 750);
+    }
+  }
+
+  clearBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (locked && !wrongTimer) return;
+    clearTimeout(wrongTimer);
+    wrongTimer = null;
+    locked = false;
+    picked = [];
+    sfx.tap();
+    msgEl.textContent = 'Bé chạm chữ cái để ghép từ nhé!';
+    msgEl.style.color = '#7a4a3a';
+    render();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    clearTimers();
+    idx = (idx + 1) % pool.length;
+    loadWord(true);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    if (current) {
+      speak('Bé hãy ghép từ nhé! Gợi ý: ' + current.hint);
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    if (!soundOn) {
+      stopSpeech();
+    } else {
+      ensureAudio();
+      sfx.tap();
+      if (current && !locked) {
+        speak('Gợi ý: ' + current.hint);
+      }
+    }
+  });
+
+  startRound(true);
+})();
+</script>
+</body>
+</html>

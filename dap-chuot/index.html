@@ -1,0 +1,278 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đập Chuột</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding:8px 10px 10px;background:linear-gradient(180deg,#6cc06a,#2f7d3a);color:#fffaf0;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+    .wrap{width:min(560px,100%);text-align:center;padding-top:2px}
+    h1{margin:0 0 2px;font-size:clamp(24px,5.5vw,36px);color:#fff6cc}
+    .sub{margin:0 0 6px;color:#f3ffe8;font-size:13px}
+    .hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+    .pill{background:#00000020;border:1px solid #ffffff35;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px}
+    .pill b{color:#fff08a}
+    .speedRow{max-width:520px;margin:0 auto 10px;display:flex;align-items:center;gap:8px;justify-content:center;background:#00000018;border:1px solid #ffffff30;padding:8px 10px;border-radius:14px}
+    .speedRow label{font-size:13px;font-weight:700;color:#fff7d6;white-space:nowrap}
+    .speedRow input[type=range]{flex:1;min-width:80px;max-width:210px;accent-color:#ffd36f;cursor:pointer}
+    .speedVal{min-width:18px;font-weight:800;color:#fff08a}
+    .speedName{font-size:12px;color:#f3ffe8;white-space:nowrap;min-width:72px;text-align:left}
+    .board{width:100%;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px;background:#7a4a2a;border-radius:22px;border:3px solid #9a6338;box-shadow:0 16px 40px #0005}
+    .hole{aspect-ratio:1/1;background:radial-gradient(ellipse at center,#3a2416 0%,#2a180f 60%,#1a0f0a 100%);border-radius:50%;position:relative;overflow:hidden;border:4px solid #6a3f24;cursor:pointer;touch-action:manipulation;padding:0;font:inherit}
+    .hole:focus-visible{outline:3px solid #fff08a;outline-offset:3px}
+    .mole{position:absolute;left:50%;bottom:-70%;transform:translateX(-50%);width:74%;height:74%;transition:bottom .12s ease;display:flex;align-items:center;justify-content:center;font-size:clamp(32px,10vw,52px);line-height:1;filter:drop-shadow(0 6px 4px #0005);pointer-events:none}
+    .hole.up .mole{bottom:10%}
+    .hole.bonk .mole{filter:brightness(1.25);transform:translateX(-50%) scale(0.92)}
+    .msg{min-height:28px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:800;color:#fff7cc}
+    .newBest{display:inline-block;padding:4px 10px;border-radius:999px;background:#ffe28a;color:#4a2600;font-size:12px;font-weight:800;box-shadow:0 4px 12px #0003}
+    .row{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .btn{border:none;background:linear-gradient(180deg,#ffe28a,#ffb84a);color:#5a3200;font-weight:800;padding:11px 20px;border-radius:12px;cursor:pointer;font-size:16px}
+    a.back{color:#fff7d6;text-decoration:none;font-weight:700;padding:10px 10px;font-size:14px}
+    .note{margin-top:6px;color:#f1ffe2;font-size:12px}
+    @media (max-width:380px){
+      .speedRow{gap:6px;padding:7px 8px}
+      .speedRow label{font-size:12px}
+      .board{gap:9px;padding:10px}
+    }
+    @media (max-height:740px){.sub{display:none}.board{gap:10px;padding:10px}.speedRow{margin-bottom:8px;padding:6px 10px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🐹 Đập Chuột</h1>
+    <p class="sub">Chạm nhanh vào chuột khi nó ló lên!</p>
+    <div class="hud">
+      <div class="pill">Điểm: <b id="score">0</b></div>
+      <div class="pill">Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">Thời gian: <b id="time">30</b>s</div>
+    </div>
+    <div class="speedRow">
+      <label for="speedCtl">Tốc độ chuột</label>
+      <input id="speedCtl" type="range" min="1" max="5" value="3" />
+      <span class="speedVal" id="speedVal">3</span>
+      <span class="speedName" id="speedName">Vừa</span>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn" id="start" type="button">Bắt đầu</button>
+      <a class="back" href="../">← Về Game Box</a>
+    </div>
+    <div class="note">Mẹo: chỉnh thanh tốc độ trước khi chơi. Hỗ trợ chạm, chuột và bàn phím (Tab + Enter/Space).</div>
+  </div>
+<script>
+(() => {
+  const board = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const timeEl = document.getElementById('time');
+  const msgEl = document.getElementById('msg');
+  const startBtn = document.getElementById('start');
+  const speedCtl = document.getElementById('speedCtl');
+  const speedVal = document.getElementById('speedVal');
+  const speedName = document.getElementById('speedName');
+
+  const BEST_KEY = 'whack-best-v1';
+  function loadBest() {
+    try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (_) {}
+  }
+
+  let best = loadBest();
+  bestEl.textContent = best;
+
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    try {
+      const c = ensureAudio();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), c.currentTime + delay + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfx = {
+    hit() { beep(700, 0.07, 'square', 0.05, 300); beep(1000, 0.06, 'sine', 0.04, 0, 0.03); },
+    miss() { beep(180, 0.08, 'triangle', 0.03, -40); },
+    pop() { beep(520, 0.05, 'sine', 0.02, 120); },
+    over() { beep(440, 0.1, 'triangle', 0.04, -100); beep(300, 0.18, 'triangle', 0.04, -80, 0.1); },
+    start() { beep(500, 0.07, 'sine', 0.05, 200); }
+  };
+
+  let holes = [], bonkTimers = [], score = 0, time = 30, running = false, timer = null, popTimer = null, lastIndex = -1, bestAtStart = best;
+
+  const SPEED_NAMES = { 1: 'Rất chậm', 2: 'Chậm', 3: 'Vừa', 4: 'Nhanh', 5: 'Rất nhanh' };
+  function getSpeed() { return Number(speedCtl.value || 3); }
+  function updateSpeedLabel() {
+    const v = getSpeed();
+    speedVal.textContent = v;
+    speedName.textContent = SPEED_NAMES[v] || 'Vừa';
+  }
+  function stayTime() {
+    const sp = getSpeed();
+    const base = 1200 - (sp - 1) * 180;
+    return Math.max(260, base - score * 3);
+  }
+  speedCtl.addEventListener('input', updateSpeedLabel);
+
+  function clearAllTimers() {
+    clearInterval(timer);
+    timer = null;
+    clearTimeout(popTimer);
+    popTimer = null;
+    for (let i = 0; i < bonkTimers.length; i++) {
+      clearTimeout(bonkTimers[i]);
+      bonkTimers[i] = null;
+    }
+  }
+
+  function makeBoard() {
+    board.innerHTML = '';
+    holes = [];
+    bonkTimers = [];
+    for (let i = 0; i < 9; i++) {
+      const h = document.createElement('button');
+      h.className = 'hole';
+      h.type = 'button';
+      h.setAttribute('aria-label', `Lỗ chuột số ${i + 1}`);
+      h.innerHTML = '<div class="mole" aria-hidden="true">🐹</div>';
+      h.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        whack(i);
+      });
+      // Keyboard activation (Enter/Space) fires click with detail === 0
+      h.addEventListener('click', (e) => {
+        if (e.detail === 0) whack(i);
+      });
+      board.appendChild(h);
+      holes.push(h);
+      bonkTimers.push(null);
+    }
+  }
+
+  function reset() {
+    clearAllTimers();
+    score = 0; time = 30; running = false; lastIndex = -1;
+    scoreEl.textContent = '0';
+    timeEl.textContent = '30';
+    msgEl.textContent = '';
+    holes.forEach((h) => h.classList.remove('up', 'bonk'));
+    startBtn.textContent = 'Bắt đầu';
+  }
+
+  function randomHole() {
+    let idx;
+    do {
+      idx = Math.floor(Math.random() * holes.length);
+    } while (idx === lastIndex && holes.length > 1);
+    lastIndex = idx;
+    return idx;
+  }
+
+  function pop() {
+    if (!running) return;
+    holes.forEach((h) => h.classList.remove('up'));
+    const idx = randomHole();
+    const hole = holes[idx];
+    hole.classList.add('up');
+    sfx.pop();
+    const stay = stayTime();
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => {
+      hole.classList.remove('up');
+      if (running) pop();
+    }, stay);
+  }
+
+  function start() {
+    reset();
+    bestAtStart = best;
+    running = true;
+    startBtn.textContent = 'Chơi lại';
+    ensureAudio();
+    sfx.start();
+    pop();
+    timer = setInterval(() => {
+      time--;
+      timeEl.textContent = time;
+      if (time <= 0) end();
+    }, 1000);
+  }
+
+  function end() {
+    running = false;
+    clearAllTimers();
+    holes.forEach((h) => h.classList.remove('up', 'bonk'));
+    startBtn.textContent = 'Chơi lại';
+    sfx.over();
+    const isNewBest = score > bestAtStart && score > 0;
+    if (score > best) {
+      best = score;
+      saveBest(best);
+      bestEl.textContent = best;
+    }
+    msgEl.innerHTML = isNewBest
+      ? `<span>Hết giờ! Bạn đạt ${score} điểm</span> <span class="newBest">🏆 KỶ LỤC MỚI!</span>`
+      : `<span>Hết giờ! Bạn đạt ${score} điểm (Kỷ lục: ${best})</span>`;
+  }
+
+  function whack(i) {
+    if (!running) return;
+    const h = holes[i];
+    if (!h.classList.contains('up')) {
+      sfx.miss();
+      return;
+    }
+    h.classList.remove('up');
+    h.classList.add('bonk');
+    score += 10;
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      saveBest(best);
+      bestEl.textContent = best;
+    }
+    sfx.hit();
+
+    clearTimeout(bonkTimers[i]);
+    bonkTimers[i] = setTimeout(() => {
+      h.classList.remove('bonk');
+      bonkTimers[i] = null;
+    }, 120);
+
+    // Immediately schedule next mole after 220ms instead of waiting out the old stay timer
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => {
+      if (running) pop();
+    }, 220);
+  }
+
+  startBtn.addEventListener('click', start);
+  makeBoard();
+  updateSpeedLabel();
+  reset();
+})();
+</script>
+</body>
+</html>

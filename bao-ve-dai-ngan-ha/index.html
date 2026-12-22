@@ -1,0 +1,538 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảo Vệ Dải Ngân Hà</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding:8px 10px 10px;background:radial-gradient(circle at 50% 0%,#243a78,#0a0f2a 45%,#040611);color:#eef4ff;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+    .wrap{width:min(560px,100%);text-align:center;padding-top:2px}
+    h1{margin:0 0 2px;font-size:clamp(22px,5.5vw,34px);line-height:1.1;color:#d8ecff;text-shadow:0 4px 24px #7cc7ff50}
+    .sub{margin:0 0 6px;color:#bfd3f5;font-size:13px;line-height:1.35}
+    .hud{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+    .pill{background:#ffffff12;border:1px solid #ffffff28;padding:6px 10px;border-radius:999px;font-weight:700;backdrop-filter:blur(4px);font-size:13px;line-height:1}
+    .pill b{color:#9ee2ff}
+    .hudBtn{background:#ffffff1a;border:1px solid #8ad0ff55;color:#eef7ff;padding:6px 11px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+    .hudBtn:hover{background:#ffffff2b}
+    .hudBtn:disabled{opacity:.45;cursor:not-allowed}
+    .stage{position:relative;width:100%;max-width:520px;margin:0 auto}
+    canvas{width:min(100%,max(180px,calc((100dvh - 205px) * 2 / 3)));max-width:520px;height:auto;aspect-ratio:2 / 3;display:block;margin:0 auto;border-radius:18px;border:2px solid #7cc7ff44;box-shadow:0 18px 50px #000a;background:#050814;touch-action:none}
+    .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+    .overlay.hidden{display:none}
+    .card{background:#0b1430e6;border:1px solid #8ad0ff44;border-radius:22px;padding:24px 20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;box-shadow:0 10px 30px #0008}
+    .card h2{margin:0 0 8px;font-size:28px;color:#dff2ff}
+    .card p{margin:0 0 14px;color:#d4e4ff;line-height:1.65}
+    .btn{border:none;background:linear-gradient(180deg,#9ee2ff,#57b7ff);color:#082845;font-weight:800;padding:11px 20px;border-radius:12px;cursor:pointer;font-size:16px}
+    .row{margin-top:8px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    a.back{color:#d6e8ff;text-decoration:none;font-weight:700;padding:10px 10px;font-size:14px}
+    .note{margin-top:6px;color:#afc5ea;font-size:12px}
+    @media (max-height: 740px){
+      .sub{display:none}
+      canvas{width:min(100%,max(180px,calc((100dvh - 165px) * 2 / 3)))}
+      h1{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🚀 Bảo Vệ Dải Ngân Hà</h1>
+    <p class="sub">Lái phi thuyền né địch, nhặt nâng cấp vũ khí và sống sót.</p>
+    <div class="hud">
+      <div class="pill">Điểm: <b id="score">0</b></div>
+      <div class="pill">Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">Khiên: <b id="hp">♥♥♥</b></div>
+      <div class="pill">Súng: <b id="weapon">Lv.1</b></div>
+      <button class="hudBtn" id="pauseBtn" type="button" disabled>⏸ Tạm dừng</button>
+    </div>
+    <div class="stage">
+      <canvas id="c" width="540" height="810"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h2 id="ovTitle">Sẵn sàng cất cánh?</h2>
+          <p id="ovText">Kéo/chạm hoặc dùng phím ← → để di chuyển. Phi thuyền tự bắn. Bắn địch để lấy điểm, nhặt vật phẩm <b style="color:#9fffa8">P</b> để nâng cấp vũ khí.</p>
+          <button class="btn" id="startBtn" type="button">Bắt đầu</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="restart" type="button">Chơi lại</button>
+      <a class="back" href="../">← Về Game Box</a>
+    </div>
+    <div class="note">Điều khiển: kéo/chạm hoặc phím ← →, phím P / nút ⏸ để tạm dừng.</div>
+  </div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const hpEl = document.getElementById('hp');
+  const weaponEl = document.getElementById('weapon');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restart');
+
+  const BEST_KEY = 'galaxy-best-v2';
+  function loadBest() {
+    try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (_) {}
+  }
+
+  let best = loadBest();
+  bestEl.textContent = best;
+
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    try {
+      const c = ensureAudio();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), c.currentTime + delay + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfx = {
+    shoot() { beep(760, 0.05, 'square', 0.02, -200); },
+    hit() { beep(240, 0.07, 'sawtooth', 0.04, -80); },
+    power() { beep(660, 0.07, 'sine', 0.05, 200); beep(990, 0.1, 'sine', 0.05, 0, 0.06); },
+    hurt() { beep(120, 0.2, 'sawtooth', 0.06, -40); },
+    over() { beep(180, 0.25, 'triangle', 0.05, -60); },
+    start() { beep(440, 0.07, 'triangle', 0.04, 220); }
+  };
+
+  let player, bullets, enemies, stars, particles, powerups, score, hp, weapon, running, over, paused, last, spawnT, shootT, time, invulnTimer;
+  const keys = new Set();
+
+  function renderHp() {
+    hpEl.textContent = '♥'.repeat(hp) + '♡'.repeat(Math.max(0, 3 - hp));
+  }
+
+  function updatePauseBtn() {
+    pauseBtn.disabled = !running || over;
+    pauseBtn.textContent = paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+  }
+
+  function togglePause() {
+    if (!running || over) return;
+    paused = !paused;
+    overlay.classList.toggle('hidden', !paused);
+    if (paused) {
+      ovTitle.textContent = 'Tạm dừng';
+      ovText.textContent = 'Bấm Tiếp tục để bảo vệ dải ngân hà.';
+      startBtn.textContent = 'Tiếp tục';
+    } else {
+      startBtn.textContent = 'Bắt đầu';
+    }
+    updatePauseBtn();
+  }
+
+  function reset() {
+    player = { x: canvas.width / 2, y: canvas.height - 90, w: 52, h: 60, targetX: canvas.width / 2 };
+    bullets = []; enemies = []; particles = []; powerups = []; stars = [];
+    for (let i = 0; i < 120; i++) {
+      stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 0.3, s: 25 + Math.random() * 80, a: 0.3 + Math.random() * 0.7 });
+    }
+    score = 0; hp = 3; weapon = 1; running = false; over = false; paused = false; last = 0; spawnT = 0.7; shootT = 0; time = 0; invulnTimer = 0;
+    scoreEl.textContent = '0'; renderHp(); weaponEl.textContent = 'Lv.1';
+    ovTitle.textContent = 'Sẵn sàng cất cánh?';
+    ovText.innerHTML = 'Kéo/chạm hoặc dùng phím ← → để di chuyển. Phi thuyền tự bắn. Bắn địch để lấy điểm, nhặt vật phẩm <b style="color:#9fffa8">P</b> để nâng cấp vũ khí.';
+    startBtn.textContent = 'Bắt đầu';
+    overlay.classList.remove('hidden');
+    updatePauseBtn();
+    draw();
+  }
+
+  function start() {
+    if (over) reset();
+    running = true;
+    paused = false;
+    overlay.classList.add('hidden');
+    startBtn.textContent = 'Bắt đầu';
+    updatePauseBtn();
+    ensureAudio();
+    sfx.start();
+  }
+
+  function gameOver() {
+    over = true; running = false; paused = false;
+    updatePauseBtn();
+    sfx.over();
+    if (score > best) {
+      best = score;
+      saveBest(best);
+      bestEl.textContent = best;
+    }
+    ovTitle.textContent = 'Phi thuyền bị phá hủy!';
+    ovText.textContent = `Điểm: ${score}. Kỷ lục: ${best}. Bấm Chơi lại để bảo vệ dải ngân hà tiếp.`;
+    startBtn.textContent = 'Chơi lại';
+    overlay.classList.remove('hidden');
+  }
+
+  function spawnEnemy() {
+    const typeRoll = Math.random();
+    let type = 'scout';
+    if (typeRoll > 0.72) type = 'fighter';
+    if (typeRoll > 0.92) type = 'tank';
+    const def = {
+      scout: { r: 24, hp: 1, vy: 120, score: 10, color: '#ff7a8a', accent: '#ffccd2' },
+      fighter: { r: 30, hp: 2, vy: 95, score: 20, color: '#b58cff', accent: '#e3d4ff' },
+      tank: { r: 38, hp: 4, vy: 70, score: 40, color: '#ffb36a', accent: '#ffe2bf' }
+    }[type];
+    enemies.push({
+      type, ...def,
+      x: def.r + 20 + Math.random() * (canvas.width - def.r * 2 - 40),
+      y: -def.r - 30,
+      vx: (Math.random() - 0.5) * 55,
+      sway: Math.random() * Math.PI * 2,
+      t: 0
+    });
+  }
+
+  function shoot() {
+    const y = player.y - 34;
+    if (weapon === 1) {
+      bullets.push({ x: player.x - 10, y, vy: -700, r: 4, damage: 1, vx: 0 });
+      bullets.push({ x: player.x + 10, y, vy: -700, r: 4, damage: 1, vx: 0 });
+    } else if (weapon === 2) {
+      bullets.push({ x: player.x, y: y - 4, vy: -740, r: 4, damage: 1, vx: 0 });
+      bullets.push({ x: player.x - 14, y, vy: -700, r: 4, damage: 1, vx: -90 });
+      bullets.push({ x: player.x + 14, y, vy: -700, r: 4, damage: 1, vx: 90 });
+    } else {
+      bullets.push({ x: player.x, y: y - 6, vy: -780, r: 4.5, damage: 1, vx: 0 });
+      bullets.push({ x: player.x - 12, y, vy: -740, r: 4, damage: 1, vx: -80 });
+      bullets.push({ x: player.x + 12, y, vy: -740, r: 4, damage: 1, vx: 80 });
+      bullets.push({ x: player.x - 24, y: y + 4, vy: -700, r: 4, damage: 1, vx: -160 });
+      bullets.push({ x: player.x + 24, y: y + 4, vy: -700, r: 4, damage: 1, vx: 160 });
+    }
+  }
+
+  function boom(x, y, color, count = 16, spread = 1) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (30 + Math.random() * 220) * spread;
+      const life = 0.3 + Math.random() * 0.5;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, r: 2 + Math.random() * 3, color });
+    }
+  }
+
+  function dropPowerup(x, y) {
+    if (Math.random() < 0.28) {
+      powerups.push({ x, y, vy: 120, vr: 1.8, rot: 0, r: 18, type: 'weapon' });
+    }
+  }
+
+  function applyPowerup(p) {
+    if (p.type === 'weapon') {
+      if (weapon < 3) {
+        weapon += 1;
+        weaponEl.textContent = 'Lv.' + weapon;
+        boom(p.x, p.y, '#9fffa8', 18, 1);
+      } else {
+        score += 25;
+        scoreEl.textContent = score;
+        boom(p.x, p.y, '#fff39a', 14, 0.9);
+      }
+      sfx.power();
+    }
+  }
+
+  function update(dt) {
+    if (!running || paused) return;
+    time += dt;
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+    let dir = 0;
+    if (keys.has('arrowleft') || keys.has('a')) dir -= 1;
+    if (keys.has('arrowright') || keys.has('d')) dir += 1;
+    if (dir !== 0) player.targetX += dir * 420 * dt;
+    player.x += (player.targetX - player.x) * Math.min(1, dt * 10);
+    player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
+    player.targetX = Math.max(40, Math.min(canvas.width - 40, player.targetX));
+
+    shootT -= dt;
+    const fireRate = weapon === 3 ? 0.16 : (weapon === 2 ? 0.19 : 0.22);
+    if (shootT <= 0) { shoot(); shootT = fireRate; sfx.shoot(); }
+    spawnT -= dt;
+    if (spawnT <= 0) { spawnEnemy(); spawnT = Math.max(0.32, 0.95 - time * 0.012) * (0.75 + Math.random() * 0.6); }
+
+    for (const s of stars) { s.y += s.s * dt; if (s.y > canvas.height + 5) { s.y = -5; s.x = Math.random() * canvas.width; } }
+
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.y += b.vy * dt;
+      b.x += (b.vx || 0) * dt;
+      if (b.y < -30 || b.x < -30 || b.x > canvas.width + 30) bullets.splice(i, 1);
+    }
+
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (Math.hypot(p.x - player.x, p.y - (player.y - 10)) < p.r + 28) {
+        applyPowerup(p);
+        powerups.splice(i, 1);
+        continue;
+      }
+      if (p.y > canvas.height + 40) powerups.splice(i, 1);
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.t += dt;
+      e.y += e.vy * dt * (1 + Math.min(0.6, time * 0.01));
+      e.x += Math.sin(e.t * 2.2 + e.sway) * 35 * dt + e.vx * dt * 0.15;
+      if (e.x < e.r + 10) { e.x = e.r + 10; e.vx *= -1; }
+      if (e.x > canvas.width - e.r - 10) { e.x = canvas.width - e.r - 10; e.vx *= -1; }
+
+      const dx = e.x - player.x, dy = e.y - (player.y - 10);
+      if (Math.hypot(dx, dy) < e.r + 26) {
+        boom(e.x, e.y, '#ffb08a', 20, 1.1);
+        enemies.splice(i, 1);
+        if (invulnTimer <= 0) {
+          boom(player.x, player.y - 10, '#8fd8ff', 12, 0.8);
+          hp--;
+          renderHp();
+          sfx.hurt();
+          invulnTimer = 1.0;
+          if (hp <= 0) return gameOver();
+        }
+        continue;
+      }
+
+      let dead = false;
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        const b = bullets[j];
+        if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
+          bullets.splice(j, 1);
+          e.hp -= (b.damage || 1);
+          boom(b.x, b.y, '#b9f2ff', 5, 0.4);
+          sfx.hit();
+          if (e.hp <= 0) {
+            dead = true;
+            score += e.score;
+            scoreEl.textContent = score;
+            if (score > best) {
+              best = score;
+              saveBest(best);
+              bestEl.textContent = best;
+            }
+            boom(e.x, e.y, e.color, 18, 1);
+            boom(e.x, e.y, '#fff2a8', 8, 0.7);
+            dropPowerup(e.x, e.y);
+            break;
+          }
+        }
+      }
+      if (dead) { enemies.splice(i, 1); continue; }
+      if (e.y > canvas.height + 80) enemies.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.99; p.vy *= 0.99;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function roundRect(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  function drawShip() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    if (invulnTimer > 0) {
+      // Protective shield ring + blink effect during 1.0s invulnerability
+      if (Math.floor(invulnTimer * 14) % 2 === 0) ctx.globalAlpha = 0.5;
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = '#9ee2ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -4, 38, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const flameTip = (running && !paused) ? (44 + Math.random() * 10) : 46;
+    ctx.fillStyle = '#ffb36b';
+    ctx.beginPath(); ctx.moveTo(-8, 28); ctx.lineTo(0, flameTip); ctx.lineTo(8, 28); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7cf0ff';
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(18, -6); ctx.lineTo(24, 24); ctx.lineTo(0, 14); ctx.lineTo(-24, 24); ctx.lineTo(-18, -6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c8f7ff';
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(10, -2); ctx.lineTo(0, 8); ctx.lineTo(-10, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a5f9a'; ctx.fillRect(-28, 0, 10, 20); ctx.fillRect(18, 0, 10, 20);
+    ctx.fillStyle = '#8be8ff'; ctx.beginPath(); ctx.ellipse(0, -4, 6, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9fffa8';
+    for (let i = 0; i < weapon; i++) { ctx.fillRect(-10 + i * 10, 18, 6, 3); }
+    ctx.restore();
+  }
+
+  function drawEnemy(e) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    ctx.shadowColor = e.color; ctx.shadowBlur = 12;
+    const g = ctx.createLinearGradient(0, -e.r, 0, e.r);
+    g.addColorStop(0, e.accent); g.addColorStop(1, e.color);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, e.r);
+    ctx.lineTo(e.r * 0.9, e.r * 0.15);
+    ctx.lineTo(e.r * 0.7, -e.r * 0.55);
+    ctx.lineTo(e.r * 0.25, -e.r * 0.35);
+    ctx.lineTo(0, -e.r);
+    ctx.lineTo(-e.r * 0.25, -e.r * 0.35);
+    ctx.lineTo(-e.r * 0.7, -e.r * 0.55);
+    ctx.lineTo(-e.r * 0.9, e.r * 0.15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(20,20,40,0.75)';
+    ctx.beginPath(); ctx.ellipse(0, -e.r * 0.05, e.r * 0.28, e.r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(140,220,255,0.8)';
+    ctx.beginPath(); ctx.ellipse(-2, -e.r * 0.12, e.r * 0.12, e.r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-e.r * 0.2, -e.r * 0.1); ctx.lineTo(-e.r * 0.7, e.r * 0.1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(e.r * 0.2, -e.r * 0.1); ctx.lineTo(e.r * 0.7, e.r * 0.1); ctx.stroke();
+    if (e.type !== 'scout') {
+      for (let i = 0; i < e.hp; i++) {
+        ctx.fillStyle = '#fff8';
+        ctx.fillRect(-((e.hp - 1) * 6) / 2 + i * 6 - 2, e.r + 6, 4, 4);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPowerup(p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.rot) * 0.2);
+    ctx.shadowColor = '#7dff9a'; ctx.shadowBlur = 16;
+    const g = ctx.createLinearGradient(-p.r, -p.r, p.r, p.r);
+    g.addColorStop(0, '#b7ffbf'); g.addColorStop(1, '#3fd86a');
+    ctx.fillStyle = g;
+    roundRect(-p.r, -p.r, p.r * 2, p.r * 2, 8, true, false);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#eaffef'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#0f4a25';
+    ctx.font = 'bold 22px Segoe UI, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('P', 0, 1);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, '#0a1438'); bg.addColorStop(1, '#030611');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const s of stars) { ctx.globalAlpha = s.a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    const pg = ctx.createRadialGradient(430, 120, 20, 430, 120, 120); pg.addColorStop(0, '#9be7ff'); pg.addColorStop(1, 'rgba(80,140,255,0.05)');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(430, 120, 110, 0, Math.PI * 2); ctx.fill();
+    const ng = ctx.createRadialGradient(120, 520, 10, 120, 520, 180); ng.addColorStop(0, 'rgba(180,120,255,0.12)'); ng.addColorStop(1, 'rgba(180,120,255,0)');
+    ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(120, 520, 180, 0, Math.PI * 2); ctx.fill();
+
+    for (const p of powerups) drawPowerup(p);
+    for (const b of bullets) { ctx.fillStyle = '#9ff6ff'; ctx.fillRect(b.x - 2, b.y - 10, 4, 16); ctx.fillStyle = '#e9ffff'; ctx.fillRect(b.x - 1, b.y - 12, 2, 6); }
+    for (const e of enemies) drawEnemy(e);
+    drawShip();
+    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!last) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt);
+    draw();
+  }
+
+  function setTarget(clientX) {
+    const r = canvas.getBoundingClientRect();
+    const x = (clientX - r.left) * (canvas.width / r.width);
+    player.targetX = x;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (paused) return;
+    if (!running && !over) start();
+    if (!running) return;
+    setTarget(e.clientX);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!running || paused) return;
+    setTarget(e.clientX);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (k === 'arrowleft' || k === 'arrowright' || k === 'a' || k === 'd') e.preventDefault();
+    keys.add(k);
+
+    if (k === 'p' && running && !over) {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+
+    if (k === ' ' || k === 'enter') {
+      if (tag === 'A' || tag === 'BUTTON') return;
+      if (paused && running && !over) {
+        e.preventDefault();
+        togglePause();
+      } else if (!running) {
+        e.preventDefault();
+        start();
+      } else if (k === ' ') {
+        e.preventDefault();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+  pauseBtn.addEventListener('click', togglePause);
+  startBtn.addEventListener('click', () => {
+    if (paused) togglePause();
+    else start();
+  });
+  restartBtn.addEventListener('click', () => {
+    reset();
+    start();
+  });
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

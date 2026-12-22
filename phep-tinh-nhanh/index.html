@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phép Tính Nhanh</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100dvh; overflow-x: hidden; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10px 12px 18px;
+      background: linear-gradient(180deg, #6ed0ff, #3f8fe8 45%, #6fdc8a 46%, #45b86a);
+      color: #16324a;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .wrap { width: min(560px, 100%); text-align: center; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #ffffffee;
+      color: #1b4f82;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
+      white-space: nowrap;
+    }
+    .back-btn:active { transform: scale(0.97); }
+    .mute-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #ffffffee;
+      color: #1b4f82;
+      border: 2px solid #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
+      touch-action: manipulation;
+    }
+    .mute-btn:active { transform: scale(0.96); }
+    .mute-btn[aria-pressed="false"] { opacity: 0.82; background: #e8f1f8; }
+    h1 { margin: 0 0 2px; font-size: clamp(24px, 6vw, 36px); color: #fff; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.18); }
+    .sub { margin: 0 0 8px; color: #f3fbff; font-size: 14px; font-weight: 600; }
+    .hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill {
+      background: #ffffffeb;
+      border: 2px solid #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    .pill b { color: #1f7ad6; }
+    .card {
+      background: #fffffff2;
+      border-radius: 24px;
+      padding: 18px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+      border: 2px solid #fff;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .qbox {
+      background: linear-gradient(180deg, #fff7cf, #ffe89a);
+      border: 2px solid #ffd86a;
+      border-radius: 20px;
+      padding: 16px 12px;
+      margin-bottom: 14px;
+    }
+    .label { font-size: 14px; font-weight: 800; color: #9a6a00; margin-bottom: 6px; }
+    .question { font-size: clamp(34px, 10vw, 60px); font-weight: 900; color: #2b4b7a; line-height: 1.1; }
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ans {
+      border: 2px solid #cfe4fb;
+      border-radius: 16px;
+      padding: 14px 10px;
+      font-family: inherit;
+      font-size: clamp(24px, 6vw, 34px);
+      font-weight: 900;
+      cursor: pointer;
+      color: #1f3f66;
+      background: linear-gradient(180deg, #f4fbff, #dcedff);
+      box-shadow: 0 6px 0 #b7d3f2;
+      min-height: 66px;
+      touch-action: manipulation;
+    }
+    .ans:active { transform: translateY(2px); box-shadow: 0 4px 0 #b7d3f2; }
+    .ans.good { background: linear-gradient(180deg, #d9ffd9, #9ff0a8); border-color: #8be09a; box-shadow: 0 6px 0 #7bcf89; color: #1f6a38; }
+    .ans.bad { background: linear-gradient(180deg, #ffe0e0, #ffbcbc); border-color: #f3a6a6; box-shadow: 0 6px 0 #e39a9a; color: #8a2a2a; }
+    .ans[disabled] { cursor: default; }
+    .msg { min-height: 30px; margin-top: 12px; font-size: 18px; font-weight: 800; color: #2f5f8f; }
+    .row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      border: none;
+      background: linear-gradient(180deg, #ffd86f, #ffb340);
+      color: #6a3a00;
+      font-family: inherit;
+      font-weight: 800;
+      padding: 11px 20px;
+      min-height: 48px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow: 0 5px 0 #e39a2f;
+      touch-action: manipulation;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 3px 0 #e39a2f; }
+    .btn-speak {
+      background: linear-gradient(180deg, #ffffff, #e8f5ff);
+      color: #1f5080;
+      border: 2px solid #c7e4ff;
+      box-shadow: 0 5px 0 #a8cef0;
+    }
+    .btn-speak:active { box-shadow: 0 3px 0 #a8cef0; }
+    .note { margin-top: 10px; color: #f2fff5; font-size: 13px; font-weight: 600; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+    @media (max-width: 420px) {
+      .card { padding: 14px 10px; }
+      .btn { flex: 1 1 130px; padding: 10px 14px; }
+      .pill { font-size: 13px; padding: 6px 10px; }
+    }
+    @media (max-height: 740px) {
+      .sub { display: none; }
+      .qbox { padding: 12px 10px; }
+      .ans { min-height: 58px; padding: 10px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>🧮 Phép Tính Nhanh</h1>
+    <p class="sub">Chọn đáp án đúng để ghi điểm và lên cấp.</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🚀 Cấp: <b id="level">1</b></div>
+    </div>
+    <div class="card">
+      <div class="qbox">
+        <div class="label" id="qLabel">Bé hãy tính nhé!</div>
+        <div class="question" id="question">1 + 1 = ?</div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Chạm vào đáp án đúng nhé!</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn" id="nextBtn" type="button">Câu mới ➡️</button>
+    </div>
+    <div class="note">Trả lời đúng để ghi điểm và lên cấp. Phù hợp cho bé luyện cộng, trừ, nhân.</div>
+  </div>
+<script>
+(() => {
+  'use strict';
+
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const levelEl = document.getElementById('level');
+  const qEl = document.getElementById('question');
+  const qLabel = document.getElementById('qLabel');
+  const answersEl = document.getElementById('answers');
+  const msgEl = document.getElementById('msg');
+  const nextBtn = document.getElementById('nextBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const BEST_KEY = 'math-best-v1';
+  let best = 0;
+  try {
+    const raw = Number(localStorage.getItem(BEST_KEY));
+    if (Number.isFinite(raw) && raw > 0) best = Math.floor(raw);
+  } catch (_) {
+    best = 0;
+  }
+  bestEl.textContent = String(best);
+
+  let score = 0;
+  let level = 1;
+  let current = null;
+  let locked = false;
+  let soundOn = true;
+  let audioCtx = null;
+  let nextTimer = null;
+  let roundId = 0;
+  let lastQuestionText = '';
+
+  function saveBest() {
+    try {
+      localStorage.setItem(BEST_KEY, String(best));
+    } catch (_) {}
+  }
+
+  function stopSpeech() {
+    try {
+      if ('speechSynthesis' in window && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function speak(text) {
+    if (!soundOn || !text) return;
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = 'vi-VN';
+      utter.rate = 0.94;
+      utter.pitch = 1.05;
+      try {
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+        if (vi) utter.voice = vi;
+      } catch (_) {}
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function beep(freq = 440, dur = 0.09, type = 'sine', vol = 0.15, slide = 0, delay = 0) {
+    if (!soundOn) return;
+    const c = ensureAudio();
+    if (!c) return;
+    try {
+      const start = c.currentTime + delay;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, start);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), start + dur);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(start);
+      o.stop(start + dur + 0.02);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    tap() { beep(480, 0.05, 'sine', 0.09, 60); },
+    good() {
+      beep(660, 0.09, 'sine', 0.15, 120);
+      beep(990, 0.14, 'sine', 0.16, 0, 0.08);
+    },
+    bad() {
+      beep(240, 0.16, 'triangle', 0.13, -60);
+    },
+    level() {
+      beep(523, 0.09, 'sine', 0.15, 0);
+      beep(784, 0.11, 'sine', 0.16, 0, 0.1);
+      beep(1046, 0.18, 'sine', 0.17, 0, 0.2);
+    }
+  };
+
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function shuffle(a) {
+    const arr = a.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function makeQuestion() {
+    let a = 1, b = 1, ans = 2, text = '', speech = '';
+    let guard = 0;
+    do {
+      guard += 1;
+      if (level === 1) {
+        a = rand(0, 9);
+        b = rand(0, 9);
+        if (a === 0 && b === 0) {
+          a = rand(1, 9);
+          b = rand(1, 9);
+        }
+        ans = a + b;
+        text = `${a} + ${b} = ?`;
+        speech = `${a} cộng ${b} bằng mấy?`;
+      } else if (level === 2) {
+        a = rand(1, 15);
+        b = rand(1, 15);
+        if (Math.random() < 0.5) {
+          ans = a + b;
+          text = `${a} + ${b} = ?`;
+          speech = `${a} cộng ${b} bằng mấy?`;
+        } else {
+          if (b > a) [a, b] = [b, a];
+          ans = a - b;
+          text = `${a} − ${b} = ?`;
+          speech = `${a} trừ ${b} bằng mấy?`;
+        }
+      } else if (level === 3) {
+        if (Math.random() < 0.4) {
+          a = rand(2, 9);
+          b = rand(2, 9);
+          ans = a * b;
+          text = `${a} × ${b} = ?`;
+          speech = `${a} nhân ${b} bằng mấy?`;
+        } else {
+          a = rand(5, 30);
+          b = rand(1, 20);
+          if (Math.random() < 0.5) {
+            ans = a + b;
+            text = `${a} + ${b} = ?`;
+            speech = `${a} cộng ${b} bằng mấy?`;
+          } else {
+            if (b > a) [a, b] = [b, a];
+            ans = a - b;
+            text = `${a} − ${b} = ?`;
+            speech = `${a} trừ ${b} bằng mấy?`;
+          }
+        }
+      } else {
+        const t = Math.random();
+        if (t < 0.4) {
+          a = rand(3, 12);
+          b = rand(2, 12);
+          ans = a * b;
+          text = `${a} × ${b} = ?`;
+          speech = `${a} nhân ${b} bằng mấy?`;
+        } else if (t < 0.7) {
+          a = rand(10, 50);
+          b = rand(5, 40);
+          if (b > a) [a, b] = [b, a];
+          ans = a - b;
+          text = `${a} − ${b} = ?`;
+          speech = `${a} trừ ${b} bằng mấy?`;
+        } else {
+          a = rand(10, 50);
+          b = rand(10, 50);
+          ans = a + b;
+          text = `${a} + ${b} = ?`;
+          speech = `${a} cộng ${b} bằng mấy?`;
+        }
+      }
+    } while (text === lastQuestionText && guard < 15);
+    lastQuestionText = text;
+
+    const opts = new Set([ans]);
+    while (opts.size < 4) {
+      let delta = rand(-8, 8);
+      if (delta === 0) delta = 1;
+      let v = ans + delta;
+      if (v < 0) v = Math.abs(v) + 1;
+      opts.add(v);
+    }
+    return { text, speech, ans, options: shuffle([...opts]) };
+  }
+
+  function render(shouldSpeak = true) {
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    roundId += 1;
+    const myRound = roundId;
+    locked = false;
+    current = makeQuestion();
+    qEl.textContent = current.text;
+    qLabel.textContent = level >= 3 ? 'Thử thách nâng cao!' : 'Bé hãy tính nhé!';
+    msgEl.textContent = 'Chạm vào đáp án đúng nhé!';
+    msgEl.style.color = '#2f5f8f';
+    answersEl.innerHTML = '';
+    current.options.forEach(v => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ans';
+      btn.textContent = String(v);
+      btn.addEventListener('click', () => pick(btn, v, myRound));
+      answersEl.appendChild(btn);
+    });
+    if (shouldSpeak) {
+      speak(current.speech);
+    }
+  }
+
+  function pick(btn, v, myRound) {
+    if (locked || myRound !== roundId || !current) return;
+    ensureAudio();
+    locked = true;
+    const buttons = [...answersEl.querySelectorAll('.ans')];
+    buttons.forEach(b => {
+      b.disabled = true;
+      if (Number(b.textContent) === current.ans) b.classList.add('good');
+    });
+
+    let delayMs = 1100;
+    if (v === current.ans) {
+      score += 10;
+      const praises = ['Giỏi lắm! 🌟', 'Đúng rồi! 🎉', 'Tuyệt vời! 💪', 'Xuất sắc! 🏆'];
+      const msg = praises[rand(0, praises.length - 1)];
+      msgEl.textContent = msg;
+      msgEl.style.color = '#1f7a3a';
+      const newLevel = Math.min(4, 1 + Math.floor(score / 60));
+      if (newLevel !== level) {
+        level = newLevel;
+        sfx.level();
+        msgEl.textContent = `Lên cấp ${level}! Cố lên! 🚀`;
+        speak(`Tuyệt vời! Bé lên cấp ${level}!`);
+        delayMs = 1400;
+      } else {
+        sfx.good();
+      }
+      if (score > best) {
+        best = score;
+        saveBest();
+        bestEl.textContent = String(best);
+      }
+    } else {
+      btn.classList.add('bad');
+      sfx.bad();
+      msgEl.textContent = `Chưa đúng rồi. Đáp án là ${current.ans}.`;
+      msgEl.style.color = '#b03a3a';
+      speak(`Chưa đúng rồi. Đáp án là ${current.ans}.`);
+      delayMs = 2000;
+    }
+
+    scoreEl.textContent = String(score);
+    levelEl.textContent = String(level);
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(() => {
+      if (myRound === roundId) {
+        render(true);
+      }
+    }, delayMs);
+  }
+
+  nextBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    render(true);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    if (current) {
+      speak(current.speech);
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    if (!soundOn) {
+      stopSpeech();
+    } else {
+      ensureAudio();
+      sfx.tap();
+      if (current && !locked) {
+        speak(current.speech);
+      }
+    }
+  });
+
+  render(true);
+})();
+</script>
+</body>
+</html>

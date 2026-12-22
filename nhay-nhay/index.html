@@ -1,0 +1,299 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhảy Nhảy</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding:8px 10px 10px;background:linear-gradient(180deg,#1a2a5a,#0a1026);color:#f4f7ff;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+    .wrap{width:min(560px,100%);text-align:center;padding-top:2px}
+    h1{margin:0 0 2px;font-size:clamp(22px,5.5vw,34px);line-height:1.1;color:#d8e6ff}
+    .sub{margin:0 0 6px;color:#c3d2f5;font-size:13px;line-height:1.35}
+    .hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+    .pill{background:#ffffff12;border:1px solid #ffffff24;padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;line-height:1}
+    .pill b{color:#9fe0ff}
+    canvas{width:min(100%,max(180px,calc((100dvh - 205px) * 2 / 3)));max-width:520px;height:auto;aspect-ratio:2 / 3;background:linear-gradient(180deg,#87b8ff 0%,#bde0ff 56%,#dff2ff 79%,#7ecb72 79%,#7ecb72 100%);border-radius:18px;border:2px solid #ffffff35;box-shadow:0 16px 40px #0007;display:block;margin:0 auto;touch-action:none}
+    .row{margin-top:8px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .main{border:none;background:linear-gradient(180deg,#9fe0ff,#5ab6ff);color:#082a45;font-weight:800;padding:11px 20px;border-radius:12px;cursor:pointer;font-size:16px}
+    a.back{color:#d6e6ff;text-decoration:none;font-weight:700;padding:10px 10px;font-size:14px}
+    .note{margin-top:6px;color:#b9c9ea;font-size:12px}
+    @media (max-height: 740px){
+      .sub{display:none}
+      canvas{width:min(100%,max(180px,calc((100dvh - 155px) * 2 / 3)))}
+      h1{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🟦 Nhảy Nhảy</h1>
+    <p class="sub">Chạm để nhảy qua chướng ngại vật. Chạm trúng là thua!</p>
+    <div class="hud">
+      <div class="pill">Điểm: <b id="score">0</b></div>
+      <div class="pill">Kỷ lục: <b id="best">0</b></div>
+    </div>
+    <canvas id="c" width="540" height="810"></canvas>
+    <div class="row">
+      <button class="main" id="restart" type="button">Chơi lại</button>
+      <a class="back" href="../">← Về Game Box</a>
+    </div>
+    <div class="note">Điều khiển: chạm màn hình / click / phím ↑ hoặc Space.</div>
+  </div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const restartBtn = document.getElementById('restart');
+
+  const BEST_KEY = 'jump-best-v1';
+  function loadBest() {
+    try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (_) {}
+  }
+
+  let best = loadBest();
+  bestEl.textContent = best;
+
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    try {
+      const c = ensureAudio();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), c.currentTime + delay + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfx = {
+    jump() { beep(520, 0.08, 'square', 0.04, 220); },
+    score() { beep(880, 0.07, 'sine', 0.05, 200); },
+    crash() { beep(120, 0.25, 'sawtooth', 0.06, -50); beep(80, 0.25, 'square', 0.04, -20, 0.05); },
+    start() { beep(440, 0.07, 'triangle', 0.04, 180); }
+  };
+
+  const groundY = 640;
+  let player, obstacles, clouds, score, speed, spawnT, over, started, last, overAt;
+
+  function reset() {
+    player = { x: 120, y: groundY - 56, w: 46, h: 56, vy: 0, onGround: true };
+    obstacles = [];
+    clouds = [{ x: 60, y: 120, w: 120 }, { x: 260, y: 80, w: 150 }, { x: 440, y: 150, w: 110 }];
+    score = 0; speed = 300; spawnT = 0.6; over = false; started = false; last = 0; overAt = 0;
+    scoreEl.textContent = '0';
+    draw();
+  }
+
+  function jump() {
+    ensureAudio();
+    if (over) {
+      if (performance.now() - overAt < 450) return;
+      reset();
+      started = true;
+      sfx.start();
+      return;
+    }
+    if (!started) {
+      started = true;
+      sfx.start();
+    }
+    if (player.onGround) {
+      player.vy = -820;
+      player.onGround = false;
+      sfx.jump();
+    }
+  }
+
+  function spawn() {
+    const h = 34 + Math.random() * 50;
+    const w = 28 + Math.random() * 30;
+    obstacles.push({ x: canvas.width + 40, y: groundY - h, w, h });
+  }
+
+  function rectsHit(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update(dt) {
+    if (!started || over) return;
+    speed += dt * 5;
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawn();
+      const baseGap = Math.max(0.98, 1.35 - Math.min(0.37, speed / 2200));
+      spawnT = baseGap + Math.random() * 0.65;
+    }
+    player.vy += 1900 * dt;
+    player.y += player.vy * dt;
+    if (player.y >= groundY - player.h) {
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.onGround = true;
+    }
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.x -= speed * dt;
+      if (o.x + o.w < -20) {
+        obstacles.splice(i, 1);
+        score += 1;
+        scoreEl.textContent = score;
+        sfx.score();
+      } else if (rectsHit(player, o)) {
+        over = true;
+        overAt = performance.now();
+        sfx.crash();
+        if (score > best) {
+          best = score;
+          saveBest(best);
+          bestEl.textContent = best;
+        }
+        break;
+      }
+    }
+    clouds.forEach((c) => {
+      c.x -= speed * dt * 0.15;
+      if (c.x + c.w < -20) c.x = canvas.width + Math.random() * 120;
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // sun
+    ctx.fillStyle = '#ffe08a';
+    ctx.beginPath(); ctx.arc(430, 110, 42, 0, Math.PI * 2); ctx.fill();
+    // clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    clouds.forEach((c) => {
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.35, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.28, c.y - 10, c.w * 0.25, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.55, c.y, c.w * 0.3, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // hills behind ground line
+    ctx.fillStyle = '#8ad7a0';
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.quadraticCurveTo(80, 560, 180, groundY);
+    ctx.quadraticCurveTo(300, 540, 400, groundY);
+    ctx.quadraticCurveTo(480, 575, 540, groundY);
+    ctx.fill();
+    // ground
+    ctx.fillStyle = '#7ecb72';
+    ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+    ctx.fillStyle = '#5fae58';
+    ctx.fillRect(0, groundY, canvas.width, 12);
+
+    // player (feet aligned cleanly with player.y + player.h === groundY)
+    ctx.save();
+    const bodyH = player.h - 10;
+    ctx.fillStyle = '#4f8cff';
+    roundRect(player.x, player.y, player.w, bodyH, 10, true, false);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(player.x + 10, player.y + 10, 8, 8);
+    ctx.fillRect(player.x + 28, player.y + 10, 8, 8);
+    ctx.fillStyle = '#1f2e57';
+    ctx.fillRect(player.x + 12, player.y + 12, 3, 3);
+    ctx.fillRect(player.x + 30, player.y + 12, 3, 3);
+    ctx.fillStyle = '#ffcf6a';
+    ctx.fillRect(player.x + 14, player.y + 28, 18, 5);
+    // legs touching groundY cleanly
+    ctx.fillStyle = '#355fb8';
+    if (player.onGround) {
+      ctx.fillRect(player.x + 8, player.y + bodyH, 10, 10);
+      ctx.fillRect(player.x + 28, player.y + bodyH, 10, 10);
+    } else {
+      ctx.fillRect(player.x + 8, player.y + bodyH, 10, 6);
+      ctx.fillRect(player.x + 28, player.y + bodyH, 10, 9);
+    }
+    ctx.restore();
+
+    // obstacles
+    obstacles.forEach((o) => {
+      ctx.fillStyle = '#e35d6a';
+      roundRect(o.x, o.y, o.w, o.h, 6, true, false);
+      ctx.fillStyle = '#ff9aa5';
+      ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, 6);
+    });
+
+    if (!started && !over) {
+      overlay('Chạm để chơi', 'Nhảy qua chướng ngại vật đỏ');
+    }
+    if (over) {
+      overlay('Thua rồi!', 'Chạm hoặc bấm "Chơi lại"');
+    }
+  }
+
+  function overlay(title, sub) {
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    roundRect(50, 280, 440, 180, 18, true, false);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 44px Segoe UI, sans-serif'; ctx.fillText(title, 270, 355);
+    ctx.font = '22px Segoe UI, sans-serif'; ctx.fillStyle = '#eaf2ff'; ctx.fillText(sub, 270, 402);
+  }
+
+  function roundRect(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!last) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt);
+    draw();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (e.code === 'Space' && (tag === 'A' || tag === 'BUTTON')) return;
+      e.preventDefault();
+      jump();
+    }
+  });
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+  restartBtn.addEventListener('click', () => {
+    ensureAudio();
+    reset();
+    started = true;
+    sfx.start();
+    restartBtn.blur();
+  });
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

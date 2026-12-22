@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xếp Số 2048</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding:8px 10px 10px;background:linear-gradient(180deg,#faf5e8,#e8dcc4);color:#5a4632;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+    .wrap{width:min(520px,100%);text-align:center;padding-top:2px}
+    h1{margin:0 0 2px;font-size:clamp(28px,6vw,40px);color:#6a4f35}
+    .sub{margin:0 0 8px;color:#7a6755;font-size:13px}
+    .hud{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+    .pill{background:#bbada0;color:#fff;padding:8px 14px;border-radius:12px;font-weight:800;min-width:96px}
+    .pill span{display:block;font-size:11px;opacity:.85;font-weight:700}
+    .pill b{font-size:22px}
+    .boardWrap{background:#bbada0;padding:10px;border-radius:18px;max-width:420px;margin:0 auto;box-shadow:0 14px 30px #0002;touch-action:none;user-select:none}
+    .board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;aspect-ratio:1/1;touch-action:none}
+    .cell{background:#cdc1b4;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(24px,6vw,38px);color:#776e65;user-select:none}
+    .v2{background:#eee4da}.v4{background:#ede0c8}.v8{background:#f2b179;color:#f9f6f2}.v16{background:#f59563;color:#f9f6f2}.v32{background:#f67c5f;color:#f9f6f2}.v64{background:#f65e3b;color:#f9f6f2}
+    .v128{background:#edcf72;color:#f9f6f2;font-size:clamp(22px,5vw,32px)}.v256{background:#edcc61;color:#f9f6f2;font-size:clamp(22px,5vw,32px)}.v512{background:#edc850;color:#f9f6f2;font-size:clamp(22px,5vw,32px)}
+    .v1024{background:#edc53f;color:#f9f6f2;font-size:clamp(18px,4.5vw,28px)}.v2048{background:#edc22e;color:#f9f6f2;font-size:clamp(18px,4.5vw,28px)}
+    .vhigh{background:#2d2926;color:#f9f6f2;font-size:clamp(16px,4.5vw,22px)}
+    .v4096{background:#3c3a32;color:#f9f6f2;font-size:clamp(16px,4.5vw,22px)}
+    .v8192{background:#2f2b3a;color:#f9f6f2;font-size:clamp(16px,4.5vw,22px)}
+    .v16384{background:#1f1c2e;color:#ffe68a;font-size:clamp(16px,4.5vw,22px)}
+    .row{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .btn{border:none;background:#8f7a66;color:#fff;font-weight:800;padding:11px 20px;border-radius:12px;cursor:pointer;font-size:16px}
+    a.back{color:#7a6755;text-decoration:none;font-weight:700;padding:10px 10px;font-size:14px}
+    .note{margin-top:6px;color:#7a6755;font-size:12px;line-height:1.5}
+    .msg{min-height:22px;margin-top:8px;font-weight:800;color:#8f5a2a}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🔢 Xếp Số 2048</h1>
+    <p class="sub">Ghép các ô giống nhau để đạt 2048.</p>
+    <div class="hud">
+      <div class="pill"><span>ĐIỂM</span><b id="score">0</b></div>
+      <div class="pill"><span>KỶ LỤC</span><b id="best">0</b></div>
+    </div>
+    <div class="boardWrap" id="boardWrap">
+      <div class="board" id="board"></div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn" id="newGame" type="button">Ván mới</button>
+      <a class="back" href="../">← Về Game Box</a>
+    </div>
+    <div class="note">Điều khiển: vuốt (điện thoại) hoặc phím mũi tên / WASD.</div>
+  </div>
+<script>
+(() => {
+  const boardWrap = document.getElementById('boardWrap');
+  const boardEl = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const msgEl = document.getElementById('msg');
+  const newBtn = document.getElementById('newGame');
+
+  const BEST_KEY = '2048-best-v1';
+  function loadBest() {
+    try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem(BEST_KEY, String(v)); } catch (_) {}
+  }
+
+  let best = loadBest();
+  bestEl.textContent = best;
+
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) { return null; }
+  }
+  function beep(freq = 440, dur = 0.08, type = 'sine', vol = 0.05, slide = 0, delay = 0) {
+    try {
+      const c = ensureAudio();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), c.currentTime + delay + dur);
+      g.gain.setValueAtTime(0.0001, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfx = {
+    move() { beep(320, 0.04, 'sine', 0.03, 60); },
+    merge() { beep(700, 0.07, 'sine', 0.05, 250); },
+    win() { beep(523, 0.08, 'sine', 0.05, 0); beep(784, 0.1, 'sine', 0.05, 0, 0.1); beep(1047, 0.2, 'sine', 0.05, 0, 0.2); },
+    over() { beep(200, 0.18, 'sawtooth', 0.04, -60); }
+  };
+
+  let grid, score, won;
+  function empty() {
+    grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+    score = 0;
+    won = false;
+    msgEl.textContent = '';
+  }
+  function randEmpty() {
+    const cells = [];
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        if (!grid[y][x]) cells.push({ x, y });
+      }
+    }
+    return cells.length ? cells[Math.floor(Math.random() * cells.length)] : null;
+  }
+  function addTile() {
+    const c = randEmpty();
+    if (!c) return;
+    grid[c.y][c.x] = Math.random() < 0.9 ? 2 : 4;
+  }
+  function draw() {
+    boardEl.innerHTML = '';
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const v = grid[y][x];
+        const d = document.createElement('div');
+        let cls = 'cell';
+        if (v) {
+          if (v >= 4096) cls += ' vhigh';
+          cls += ' v' + v;
+        }
+        d.className = cls;
+        d.textContent = v || '';
+        boardEl.appendChild(d);
+      }
+    }
+    scoreEl.textContent = score;
+    bestEl.textContent = best;
+  }
+  function slide(line) {
+    const arr = line.filter((v) => v);
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i + 1]) {
+        arr[i] *= 2;
+        score += arr[i];
+        if (arr[i] === 2048) won = true;
+        arr.splice(i + 1, 1);
+      }
+    }
+    while (arr.length < 4) arr.push(0);
+    return arr;
+  }
+  function rotate(times) {
+    for (let t = 0; t < times; t++) {
+      const n = Array.from({ length: 4 }, () => Array(4).fill(0));
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          n[x][3 - y] = grid[y][x];
+        }
+      }
+      grid = n;
+    }
+  }
+  function move(dir) { // 0 left, 1 up, 2 right, 3 down
+    const before = JSON.stringify(grid);
+    const prevScore = score;
+    const wasWon = won;
+    const rotMap = { 0: 0, 1: 3, 2: 2, 3: 1 };
+    rotate(rotMap[dir]);
+    for (let y = 0; y < 4; y++) grid[y] = slide(grid[y]);
+    rotate((4 - rotMap[dir]) % 4);
+    if (JSON.stringify(grid) === before) return false;
+    if (score > best) {
+      best = score;
+      saveBest(best);
+    }
+    addTile();
+    draw();
+    if (score > prevScore) sfx.merge(); else sfx.move();
+    if (won && !wasWon) {
+      sfx.win();
+      msgEl.textContent = 'Tuyệt! Bạn đã tạo được 2048 🎉 Tiếp tục chơi nhé!';
+    }
+    if (!canMove()) {
+      msgEl.textContent = (won ? 'Bạn đã thắng nhưng hết nước đi! ' : 'Hết nước đi! ') + 'Bấm "Ván mới" để chơi lại.';
+      sfx.over();
+    }
+    return true;
+  }
+  function canMove() {
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const v = grid[y][x];
+        if (!v) return true;
+        if (x < 3 && grid[y][x + 1] === v) return true;
+        if (y < 3 && grid[y + 1][x] === v) return true;
+      }
+    }
+    return false;
+  }
+  function start() {
+    isDown = false;
+    activePointerId = null;
+    empty();
+    addTile();
+    addTile();
+    draw();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    let dir = null;
+    if (k === 'arrowleft' || k === 'a') dir = 0;
+    if (k === 'arrowup' || k === 'w') dir = 1;
+    if (k === 'arrowright' || k === 'd') dir = 2;
+    if (k === 'arrowdown' || k === 's') dir = 3;
+    if (dir !== null) {
+      e.preventDefault();
+      move(dir);
+    }
+  });
+
+  let isDown = false;
+  let activePointerId = null;
+  let sx = 0, sy = 0;
+
+  boardWrap.addEventListener('pointerdown', (e) => {
+    if (isDown) return;
+    isDown = true;
+    activePointerId = e.pointerId;
+    sx = e.clientX;
+    sy = e.clientY;
+    try { boardWrap.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  boardWrap.addEventListener('pointerup', (e) => {
+    if (!isDown || e.pointerId !== activePointerId) return;
+    isDown = false;
+    activePointerId = null;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 2 : 0);
+    else move(dy > 0 ? 3 : 1);
+  });
+  boardWrap.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === activePointerId) {
+      isDown = false;
+      activePointerId = null;
+    }
+  });
+
+  newBtn.addEventListener('click', start);
+  start();
+})();
+</script>
+</body>
+</html>

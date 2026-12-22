@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bé Đoán Cảm Xúc</title>
+  <style>
+    :root {
+      --bg1: #fff7b2;
+      --bg2: #b8f2ff;
+      --bg3: #ffd6ec;
+      --card: #ffffffee;
+      --text: #3a2a5a;
+      --accent: #ff7ab6;
+      --good: #2fb86e;
+      --soft: #ff9f68;
+      --shadow: 0 10px 30px rgba(90, 60, 120, 0.15);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: "Trebuchet MS", "Segoe UI", "Arial Rounded MT Bold", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 15%, #fff 0 6%, transparent 7%),
+        radial-gradient(circle at 85% 20%, #fff8 0 5%, transparent 6%),
+        radial-gradient(circle at 20% 80%, #fff7 0 7%, transparent 8%),
+        linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .app {
+      width: min(980px, 100%);
+      min-height: 100dvh;
+      padding: 14px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #fff;
+      color: #5a3d8a;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      border: 3px solid #f3d7ff;
+      min-height: 48px;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    .back-btn:active { transform: scale(0.97); }
+    .mute-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: #5a3d8a;
+      border: 3px solid #d6ecff;
+      border-radius: 999px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .mute-btn:active { transform: scale(0.96); }
+    .mute-btn[aria-pressed="false"] {
+      background: #f5f2f9;
+      border-color: #dfd6eb;
+      opacity: 0.85;
+    }
+    .scores {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .pill {
+      background: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+      border: 3px solid #ffe3a6;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .pill .num {
+      color: #ff5ea8;
+      font-size: 1.2rem;
+      min-width: 1.2em;
+      text-align: center;
+    }
+    .hero {
+      text-align: center;
+      padding: 4px 8px 0;
+    }
+    .title {
+      margin: 0;
+      font-size: clamp(1.9rem, 6vw, 3.2rem);
+      line-height: 1.1;
+      color: #ff5fa2;
+      text-shadow: 3px 3px 0 #fff, 0 6px 18px rgba(255, 95, 162, 0.2);
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: clamp(0.98rem, 3.2vw, 1.3rem);
+      color: #6a5a8a;
+      font-weight: 700;
+    }
+    .board {
+      background: var(--card);
+      border-radius: 32px;
+      padding: 18px 16px 20px;
+      box-shadow: var(--shadow);
+      border: 4px solid #fff;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .question-wrap {
+      text-align: center;
+      padding: 6px 8px 4px;
+    }
+    .question-label {
+      display: inline-block;
+      background: #fff3a8;
+      color: #8a5a00;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      border: 2px solid #ffe07a;
+    }
+    .question {
+      margin: 0;
+      font-size: clamp(1.75rem, 5.8vw, 3.1rem);
+      line-height: 1.2;
+      color: #4a2f7a;
+      font-weight: 900;
+      min-height: 1.2em;
+    }
+    .question .emotion-word {
+      color: #ff5aa5;
+      display: inline-block;
+      padding: 0 4px;
+    }
+    .mascot-row {
+      text-align: center;
+      font-size: clamp(1rem, 3.4vw, 1.3rem);
+      color: #6b5a86;
+      font-weight: 700;
+      min-height: 1.5em;
+      padding: 0 8px;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      width: min(760px, 100%);
+      margin: 4px auto 0;
+      padding: 4px;
+    }
+    .option {
+      appearance: none;
+      border: 5px solid #fff;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+      border-radius: 28px;
+      min-height: clamp(118px, 24vw, 190px);
+      padding: 10px;
+      font-size: clamp(3.8rem, 14vw, 7rem);
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #e8edf7, 0 14px 24px rgba(80, 60, 120, 0.12);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s ease;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .option:hover { filter: brightness(1.02); }
+    .option:active {
+      transform: translateY(4px) scale(0.99);
+      box-shadow: 0 4px 0 #e8edf7, 0 8px 16px rgba(80, 60, 120, 0.1);
+    }
+    .option:focus-visible {
+      outline: 5px solid #8fd3ff;
+      outline-offset: 3px;
+    }
+    .option.correct {
+      background: linear-gradient(180deg, #ecfff3 0%, #d7ffe8 100%);
+      border-color: #8be3b1;
+      box-shadow: 0 8px 0 #bdeed2, 0 14px 24px rgba(47, 184, 110, 0.18);
+      animation: pop 0.5s ease;
+    }
+    .option.wrong {
+      background: linear-gradient(180deg, #fff8f2 0%, #ffece0 100%);
+      border-color: #ffd0b5;
+      animation: wiggle 0.35s ease;
+    }
+    .option.dim { opacity: 0.55; filter: saturate(0.5); }
+    .option[disabled] { cursor: default; }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .feedback {
+      min-height: 2.8em;
+      text-align: center;
+      font-size: clamp(1.15rem, 4vw, 1.8rem);
+      font-weight: 900;
+      padding: 8px 12px;
+      border-radius: 20px;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.25;
+    }
+    .feedback.good { color: #1e9d5a; background: #ebfff4; }
+    .feedback.try { color: #e07a2f; background: #fff6ef; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+    .speak-btn {
+      appearance: none;
+      border: 3px solid #ffe08a;
+      background: linear-gradient(180deg, #fff9d6 0%, #ffefad 100%);
+      color: #8a5200;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 900;
+      padding: 12px 22px;
+      border-radius: 999px;
+      min-height: 52px;
+      box-shadow: 0 6px 0 #f2cc6b, 0 12px 20px rgba(180, 130, 30, 0.16);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .speak-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #f2cc6b;
+    }
+    .next-btn {
+      appearance: none;
+      border: none;
+      background: linear-gradient(180deg, #7ad9ff 0%, #4fbef5 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 900;
+      padding: 12px 26px;
+      border-radius: 999px;
+      min-height: 52px;
+      min-width: 200px;
+      box-shadow: 0 6px 0 #3aa6da, 0 14px 24px rgba(79, 190, 245, 0.25);
+      cursor: pointer;
+      touch-action: manipulation;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .next-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #3aa6da, 0 8px 16px rgba(79, 190, 245, 0.2);
+    }
+    .next-btn:focus-visible, .speak-btn:focus-visible, .mute-btn:focus-visible {
+      outline: 4px solid #ffe07a;
+      outline-offset: 2px;
+    }
+    .next-btn.hidden { display: none; }
+    .stars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      font-size: 2rem;
+      animation: floatUp 1.2s ease forwards;
+      opacity: 0;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(20px) scale(0.5); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-120px) scale(1.2); opacity: 0; }
+    }
+    .footer-note {
+      text-align: center;
+      color: #7a6a96;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 0 8px;
+    }
+    @media (max-width: 520px) {
+      .app { padding: 10px 10px 14px; gap: 10px; }
+      .board { padding: 14px 10px 16px; border-radius: 26px; gap: 10px; }
+      .options { gap: 10px; }
+      .option { border-radius: 22px; min-height: 110px; }
+      .back-btn, .pill { min-height: 44px; padding: 8px 12px; font-size: 0.92rem; }
+      .mute-btn { min-width: 44px; min-height: 44px; font-size: 1.1rem; padding: 6px 10px; }
+      .scores { width: 100%; justify-content: space-between; margin-left: 0; }
+      .scores .pill { flex: 1; justify-content: center; }
+      .topbar-left { width: 100%; justify-content: space-between; }
+      .next-btn { flex: 1 1 180px; min-width: 0; }
+      .speak-btn { flex: 1 1 140px; }
+    }
+    @media (min-width: 900px) {
+      .options { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 900px; }
+      .option { min-height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="back-btn" href="../" aria-label="Quay về Game Box">← Game Box</a>
+        <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+      </div>
+      <div class="scores">
+        <div class="pill" aria-live="polite">⭐ Điểm: <span class="num" id="score">0</span></div>
+        <div class="pill">🏆 Kỷ lục: <span class="num" id="best">0</span></div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1 class="title">Bé Đoán Cảm Xúc</h1>
+      <p class="subtitle">Nhìn các khuôn mặt và chọn cảm xúc đúng nhé!</p>
+    </div>
+
+    <main class="board" aria-live="polite">
+      <div class="stars" id="stars" aria-hidden="true"></div>
+
+      <div class="question-wrap">
+        <div class="question-label">Câu hỏi của bé</div>
+        <p class="question" id="question">Bạn nào đang <span class="emotion-word">vui</span>?</p>
+      </div>
+
+      <div class="mascot-row" id="mascot">Bé hãy bấm vào khuôn mặt đúng nha! 😊</div>
+
+      <section class="options" id="options" aria-label="Chọn khuôn mặt cảm xúc"></section>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+      <div class="controls">
+        <button class="speak-btn" id="replayBtn" type="button">🔊 Nghe lại</button>
+        <button class="next-btn hidden" id="nextBtn" type="button">Câu tiếp theo ➡️</button>
+      </div>
+    </main>
+
+    <div class="footer-note">Dành cho bé 3-4 tuổi • Chơi vui, học dễ!</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var EMOTIONS = [
+        { id: 'vui',        label: 'vui',        emoji: '😄', question: 'Bạn nào đang vui?',        praise: 'Giỏi lắm! Bạn này đang vui! 🎉',         praiseSpeech: 'Giỏi lắm! Bạn này đang vui!' },
+        { id: 'buon',       label: 'buồn',       emoji: '😢', question: 'Bạn nào đang buồn?',       praise: 'Đúng rồi! Bạn này đang buồn! 🤗',       praiseSpeech: 'Đúng rồi! Bạn này đang buồn!' },
+        { id: 'gian',       label: 'giận',       emoji: '😠', question: 'Bạn nào đang giận?',       praise: 'Tuyệt quá! Bạn này đang giận! 🌟',      praiseSpeech: 'Tuyệt quá! Bạn này đang giận!' },
+        { id: 'ngacnhien',  label: 'ngạc nhiên', emoji: '😲', question: 'Bạn nào đang ngạc nhiên?', praise: 'Bé giỏi quá! Bạn này đang ngạc nhiên! ✨', praiseSpeech: 'Bé giỏi quá! Bạn này đang ngạc nhiên!' },
+        { id: 'so',         label: 'sợ',         emoji: '😨', question: 'Bạn nào đang sợ?',         praise: 'Đúng rồi! Bạn này đang sợ! 👏',         praiseSpeech: 'Đúng rồi! Bạn này đang sợ!' }
+      ];
+
+      var STORAGE_KEY = 'cam-xuc-best-v1';
+      var score = 0;
+      var best = 0;
+      var current = null;
+      var locked = false;
+      var soundOn = true;
+      var audioCtx = null;
+      var lastQuestionId = null;
+      var roundId = 0;
+      var nextTimer = null;
+      var starsTimer = null;
+      var sfxTimers = [];
+
+      var scoreEl = document.getElementById('score');
+      var bestEl = document.getElementById('best');
+      var questionEl = document.getElementById('question');
+      var optionsEl = document.getElementById('options');
+      var feedbackEl = document.getElementById('feedback');
+      var nextBtn = document.getElementById('nextBtn');
+      var replayBtn = document.getElementById('replayBtn');
+      var muteBtn = document.getElementById('muteBtn');
+      var mascotEl = document.getElementById('mascot');
+      var starsEl = document.getElementById('stars');
+
+      function stopSpeech() {
+        try {
+          if ('speechSynthesis' in window && window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {}
+      }
+
+      function speak(text) {
+        if (!soundOn || !text) return;
+        try {
+          if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          var utter = new SpeechSynthesisUtterance(String(text));
+          utter.lang = 'vi-VN';
+          utter.rate = 0.94;
+          utter.pitch = 1.05;
+          try {
+            var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+            for (var i = 0; i < voices.length; i++) {
+              if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('vi') === 0) {
+                utter.voice = voices[i];
+                break;
+              }
+            }
+          } catch (ev) {}
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        try {
+          if (!audioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) {
+              audioCtx = new Ctx();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            var p = audioCtx.resume();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSfxTimers() {
+        for (var i = 0; i < sfxTimers.length; i++) {
+          clearTimeout(sfxTimers[i]);
+        }
+        sfxTimers = [];
+      }
+
+      function beep(freq, duration, type, volume, slideTo) {
+        if (!soundOn) return;
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.linearRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume || 0.16, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      function playCorrect() {
+        if (!soundOn) return;
+        clearSfxTimers();
+        beep(523.25, 0.12, 'sine', 0.16, 660);
+        sfxTimers.push(setTimeout(function () { beep(659.25, 0.12, 'sine', 0.16, 784); }, 90));
+        sfxTimers.push(setTimeout(function () { beep(783.99, 0.18, 'sine', 0.17, 990); }, 180));
+      }
+
+      function playWrong() {
+        if (!soundOn) return;
+        beep(260, 0.18, 'triangle', 0.12, 200);
+      }
+
+      function playTap() {
+        if (!soundOn) return;
+        beep(440, 0.05, 'sine', 0.09, 520);
+      }
+
+      function loadBest() {
+        try {
+          var v = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+          if (!isNaN(v) && v > 0) best = v;
+        } catch (e) {
+          best = 0;
+        }
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(best));
+        } catch (e) {}
+      }
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i];
+          a[i] = a[j];
+          a[j] = t;
+        }
+        return a;
+      }
+
+      function pickQuestion() {
+        var pool = EMOTIONS.filter(function (e) { return e.id !== lastQuestionId; });
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        lastQuestionId = pick.id;
+        return pick;
+      }
+
+      function buildOptions(target) {
+        var others = shuffle(EMOTIONS.filter(function (e) { return e.id !== target.id; })).slice(0, 3);
+        return shuffle(others.concat([target]));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatQuestionHtml(item) {
+        var safeQ = escapeHtml(item.question);
+        var safeLabel = escapeHtml(item.label);
+        if (safeQ.indexOf(safeLabel) !== -1) {
+          return safeQ.replace(safeLabel, '<span class="emotion-word">' + safeLabel + '</span>');
+        }
+        return safeQ;
+      }
+
+      function clearRoundTimers() {
+        clearTimeout(nextTimer);
+        nextTimer = null;
+        clearTimeout(starsTimer);
+        starsTimer = null;
+        clearSfxTimers();
+      }
+
+      function renderQuestion(shouldSpeak) {
+        clearRoundTimers();
+        roundId += 1;
+        var myRound = roundId;
+        locked = false;
+        starsEl.innerHTML = '';
+        current = pickQuestion();
+        var options = buildOptions(current);
+
+        questionEl.innerHTML = formatQuestionHtml(current);
+        mascotEl.textContent = 'Bé hãy bấm vào khuôn mặt đúng nha! 😊';
+        feedbackEl.textContent = '';
+        feedbackEl.className = 'feedback';
+        nextBtn.classList.add('hidden');
+        nextBtn.disabled = true;
+
+        optionsEl.innerHTML = '';
+        options.forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option';
+          btn.setAttribute('data-id', opt.id);
+          btn.setAttribute('aria-label', 'Cảm xúc ' + opt.label);
+          btn.textContent = opt.emoji;
+          btn.addEventListener('click', function () { handleAnswer(opt, btn, myRound); });
+          btn.addEventListener('pointerdown', function () { ensureAudio(); }, { passive: true });
+          optionsEl.appendChild(btn);
+        });
+
+        if (shouldSpeak !== false) {
+          speak(current.question);
+        }
+      }
+
+      function showStars() {
+        clearTimeout(starsTimer);
+        starsEl.innerHTML = '';
+        var icons = ['⭐', '✨', '🌟', '💖', '🎉'];
+        for (var i = 0; i < 8; i++) {
+          var s = document.createElement('span');
+          s.className = 'star';
+          s.textContent = icons[i % icons.length];
+          s.style.left = (10 + Math.random() * 80) + '%';
+          s.style.bottom = (10 + Math.random() * 20) + 'px';
+          s.style.animationDelay = (Math.random() * 0.25) + 's';
+          s.style.fontSize = (1.5 + Math.random() * 1.4) + 'rem';
+          starsEl.appendChild(s);
+        }
+        starsTimer = setTimeout(function () {
+          starsEl.innerHTML = '';
+          starsTimer = null;
+        }, 1300);
+      }
+
+      function handleAnswer(opt, btn, myRound) {
+        ensureAudio();
+        if (locked || myRound !== roundId || !current) {
+          return;
+        }
+
+        if (opt.id === current.id) {
+          locked = true;
+          score += 1;
+          if (score > best) {
+            best = score;
+            saveBest();
+            bestEl.textContent = String(best);
+          }
+          scoreEl.textContent = String(score);
+          feedbackEl.textContent = current.praise;
+          feedbackEl.className = 'feedback good';
+          mascotEl.textContent = 'Tuyệt lắm! Bé nhận biết rất giỏi! 🌟';
+          btn.classList.add('correct');
+          playCorrect();
+          speak(current.praiseSpeech);
+          showStars();
+
+          var all = optionsEl.querySelectorAll('.option');
+          for (var i = 0; i < all.length; i++) {
+            all[i].disabled = true;
+            if (all[i].getAttribute('data-id') !== current.id) {
+              all[i].classList.add('dim');
+            }
+          }
+
+          nextBtn.classList.remove('hidden');
+          nextBtn.disabled = false;
+          clearTimeout(nextTimer);
+          nextTimer = setTimeout(function () {
+            if (myRound === roundId) {
+              renderQuestion(true);
+            }
+          }, 1800);
+        } else {
+          playWrong();
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          feedbackEl.textContent = 'Gần đúng rồi! Bé thử chọn lại nhé! 💪';
+          feedbackEl.className = 'feedback try';
+          mascotEl.textContent = 'Không sao đâu, bé nhìn lại một lần nữa nha!';
+          setTimeout(function () {
+            if (myRound === roundId) {
+              btn.classList.remove('wrong');
+            }
+          }, 450);
+        }
+      }
+
+      nextBtn.addEventListener('click', function () {
+        ensureAudio();
+        playTap();
+        renderQuestion(true);
+      });
+
+      replayBtn.addEventListener('click', function () {
+        ensureAudio();
+        playTap();
+        if (current) {
+          speak(current.question);
+        }
+      });
+
+      muteBtn.addEventListener('click', function () {
+        soundOn = !soundOn;
+        muteBtn.textContent = soundOn ? '🔊' : '🔇';
+        muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+        if (!soundOn) {
+          clearSfxTimers();
+          stopSpeech();
+        } else {
+          ensureAudio();
+          playTap();
+          if (current && !locked) {
+            speak(current.question);
+          }
+        }
+      });
+
+      function init() {
+        loadBest();
+        bestEl.textContent = String(best);
+        scoreEl.textContent = String(score);
+        renderQuestion(true);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

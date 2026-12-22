@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Giờ Nào Rồi?</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100dvh; overflow-x: hidden; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 10px 12px 18px;
+      background: linear-gradient(180deg, #dff3ff, #9fd3ff);
+      color: #23415f;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .wrap { width: min(560px, 100%); text-align: center; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #ffffffee;
+      color: #1f4f86;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 5px 14px rgba(31, 79, 134, 0.14);
+      white-space: nowrap;
+    }
+    .back-btn:active { transform: scale(0.97); }
+    .mute-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #ffffffee;
+      color: #1f4f86;
+      border: 2px solid #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(31, 79, 134, 0.14);
+      touch-action: manipulation;
+    }
+    .mute-btn:active { transform: scale(0.96); }
+    .mute-btn[aria-pressed="false"] { opacity: 0.82; background: #e8f1f8; }
+    h1 { margin: 0 0 2px; font-size: clamp(24px, 6vw, 36px); color: #1f4f86; }
+    .sub { margin: 0 0 8px; color: #3f6a93; font-size: 14px; font-weight: 600; }
+    .hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill {
+      background: #ffffffeb;
+      border: 2px solid #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(31, 79, 134, 0.08);
+    }
+    .pill b { color: #1f7ad6; }
+    .card {
+      background: #fffffff2;
+      border-radius: 24px;
+      padding: 16px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1);
+      border: 2px solid #fff;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .clock {
+      width: min(250px, 68vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #eef7ff);
+      border: 9px solid #5aa9e6;
+      margin: 6px auto 10px;
+      position: relative;
+      box-shadow: inset 0 0 0 3px #d8ecff, 0 8px 20px rgba(0, 0, 0, 0.09);
+    }
+    .tick-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .tick {
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 6px;
+      border-radius: 2px;
+      background: #a5cef0;
+    }
+    .tick.major {
+      width: 3px;
+      height: 8px;
+      background: #5aa9e6;
+    }
+    .num {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #2b5f93;
+      font-size: clamp(14px, 4.3vw, 19px);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .hand {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: 50% 100%;
+      border-radius: 999px;
+      z-index: 2;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+    }
+    .hour {
+      width: 8px;
+      height: 24%;
+      background: #e11d48;
+    }
+    .minute {
+      width: 5px;
+      height: 35%;
+      background: #1d4ed8;
+    }
+    .centerDot {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #ffb84a;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      z-index: 3;
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 700;
+      color: #4b6d8f;
+      margin-bottom: 10px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot-h, .dot-m { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+    .dot-h { background: #e11d48; }
+    .dot-m { background: #1d4ed8; }
+    .label { font-size: 15px; font-weight: 800; color: #3f6a93; margin-bottom: 10px; }
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ans {
+      border: 2px solid #cfe4fb;
+      border-radius: 16px;
+      padding: 13px 8px;
+      font-family: inherit;
+      font-size: clamp(16px, 4.4vw, 22px);
+      font-weight: 900;
+      cursor: pointer;
+      color: #1f3f66;
+      background: linear-gradient(180deg, #f4fbff, #dcedff);
+      box-shadow: 0 6px 0 #b7d3f2;
+      min-height: 58px;
+      touch-action: manipulation;
+    }
+    .ans:active { transform: translateY(2px); box-shadow: 0 4px 0 #b7d3f2; }
+    .ans.good { background: linear-gradient(180deg, #d9ffd9, #9ff0a8); border-color: #8be09a; box-shadow: 0 6px 0 #7bcf89; color: #1f6a38; }
+    .ans.bad { background: linear-gradient(180deg, #ffe0e0, #ffbcbc); border-color: #f3a6a6; box-shadow: 0 6px 0 #e39a9a; color: #8a2a2a; }
+    .ans[disabled] { cursor: default; }
+    .msg { min-height: 30px; margin-top: 12px; font-size: 18px; font-weight: 800; color: #2f5f8f; }
+    .row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      border: none;
+      background: linear-gradient(180deg, #ffd86f, #ffb340);
+      color: #6a3a00;
+      font-family: inherit;
+      font-weight: 800;
+      padding: 11px 20px;
+      min-height: 48px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow: 0 5px 0 #e39a2f;
+      touch-action: manipulation;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 3px 0 #e39a2f; }
+    .btn-speak {
+      background: linear-gradient(180deg, #ffffff, #e8f5ff);
+      color: #1f5080;
+      border: 2px solid #c7e4ff;
+      box-shadow: 0 5px 0 #a8cef0;
+    }
+    .btn-speak:active { box-shadow: 0 3px 0 #a8cef0; }
+    .note { margin-top: 10px; color: #2c5a84; font-size: 13px; font-weight: 600; }
+    @media (max-width: 420px) {
+      .card { padding: 14px 10px; }
+      .pill { font-size: 13px; padding: 6px 10px; }
+      .btn { flex: 1 1 130px; padding: 10px 14px; }
+    }
+    @media (max-height: 740px) {
+      .sub { display: none; }
+      .clock { width: min(215px, 62vw); margin: 4px auto 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>🕒 Giờ Nào Rồi?</h1>
+    <p class="sub">Nhìn đồng hồ và chọn giờ đúng nhé!</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🚀 Cấp: <b id="level">1</b></div>
+    </div>
+    <div class="card">
+      <div class="clock" id="clock" role="img" aria-label="Mặt đồng hồ kim">
+        <div class="hand hour" id="hourHand"></div>
+        <div class="hand minute" id="minuteHand"></div>
+        <div class="centerDot"></div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot-h"></i> Kim ngắn đỏ: giờ</span>
+        <span><i class="dot-m"></i> Kim dài xanh: phút</span>
+      </div>
+      <div class="label">Bé chọn đáp án đúng nhé</div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Đồng hồ đang chỉ mấy giờ?</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn" id="nextBtn" type="button">Câu mới ➡️</button>
+    </div>
+    <div class="note">Kỹ năng: đọc đồng hồ kim, nhận biết giờ đúng và giờ rưỡi.</div>
+  </div>
+<script>
+(() => {
+  'use strict';
+
+  const clock = document.getElementById('clock');
+  const hourHand = document.getElementById('hourHand');
+  const minuteHand = document.getElementById('minuteHand');
+  const answersEl = document.getElementById('answers');
+  const msgEl = document.getElementById('msg');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const levelEl = document.getElementById('level');
+  const nextBtn = document.getElementById('nextBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const BEST_KEY = 'clock-best-v1';
+  let best = 0;
+  try {
+    const raw = Number(localStorage.getItem(BEST_KEY));
+    if (Number.isFinite(raw) && raw > 0) best = Math.floor(raw);
+  } catch (_) {
+    best = 0;
+  }
+  bestEl.textContent = String(best);
+
+  let score = 0;
+  let level = 1;
+  let current = null;
+  let locked = false;
+  let soundOn = true;
+  let audioCtx = null;
+  let nextTimer = null;
+  let roundId = 0;
+  let lastTimeKey = '';
+
+  function saveBest() {
+    try {
+      localStorage.setItem(BEST_KEY, String(best));
+    } catch (_) {}
+  }
+
+  function stopSpeech() {
+    try {
+      if ('speechSynthesis' in window && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function speak(text) {
+    if (!soundOn || !text) return;
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = 'vi-VN';
+      utter.rate = 0.94;
+      utter.pitch = 1.05;
+      try {
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+        if (vi) utter.voice = vi;
+      } catch (_) {}
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function beep(freq = 440, dur = 0.09, type = 'sine', vol = 0.15, slide = 0, delay = 0) {
+    if (!soundOn) return;
+    const c = ensureAudio();
+    if (!c) return;
+    try {
+      const start = c.currentTime + delay;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, start);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), start + dur);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(start);
+      o.stop(start + dur + 0.02);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    tap() { beep(480, 0.05, 'sine', 0.09, 60); },
+    good() {
+      beep(660, 0.09, 'sine', 0.15, 120);
+      beep(990, 0.14, 'sine', 0.16, 0, 0.08);
+    },
+    bad() { beep(230, 0.16, 'triangle', 0.13, -60); },
+    level() {
+      beep(523, 0.09, 'sine', 0.15, 0);
+      beep(784, 0.11, 'sine', 0.16, 0, 0.1);
+      beep(1046, 0.18, 'sine', 0.17, 0, 0.2);
+    }
+  };
+
+  function placeDial() {
+    const r = 40.5;
+    for (let n = 1; n <= 12; n++) {
+      const tickWrap = document.createElement('div');
+      tickWrap.className = 'tick-wrap';
+      tickWrap.style.transform = `rotate(${n * 30}deg)`;
+      const tick = document.createElement('div');
+      tick.className = 'tick' + (n % 3 === 0 ? ' major' : '');
+      tickWrap.appendChild(tick);
+      clock.appendChild(tickWrap);
+
+      const a = (n / 12) * Math.PI * 2 - Math.PI / 2;
+      const el = document.createElement('div');
+      el.className = 'num';
+      el.textContent = String(n);
+      el.style.left = (50 + Math.cos(a) * r) + '%';
+      el.style.top = (50 + Math.sin(a) * r) + '%';
+      clock.appendChild(el);
+    }
+  }
+
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function shuffle(a) {
+    const arr = a.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function fmt(h, m) { return `${h} giờ ${String(m).padStart(2, '0')} phút`; }
+  function fmtNice(h, m) {
+    if (m === 0) return `${h} giờ đúng`;
+    if (m === 30) return `${h} giờ rưỡi`;
+    return fmt(h, m);
+  }
+
+  function makeQuestion() {
+    const minuteOptions = level === 1 ? [0] : (level === 2 ? [0, 30] : [0, 15, 30, 45]);
+    let h = 1;
+    let m = 0;
+    let key = '';
+    let guard = 0;
+    do {
+      h = rand(1, 12);
+      m = minuteOptions[rand(0, minuteOptions.length - 1)];
+      key = `${h}:${m}`;
+      guard += 1;
+    } while (key === lastTimeKey && guard < 20);
+    lastTimeKey = key;
+
+    const ans = fmtNice(h, m);
+    const opts = new Set([ans]);
+    while (opts.size < 4) {
+      const hh = rand(1, 12);
+      const mm = minuteOptions[rand(0, minuteOptions.length - 1)];
+      opts.add(fmtNice(hh, mm));
+    }
+    return { h, m, ans, options: shuffle([...opts]) };
+  }
+
+  function setClock(h, m) {
+    const minDeg = m * 6;
+    const hourDeg = ((h % 12) + m / 60) * 30;
+    minuteHand.style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
+    hourHand.style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+    clock.setAttribute('aria-label', 'Đồng hồ đang chỉ ' + fmtNice(h, m));
+  }
+
+  function render(shouldSpeak = true) {
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    roundId += 1;
+    const myRound = roundId;
+    locked = false;
+    current = makeQuestion();
+    setClock(current.h, current.m);
+    msgEl.textContent = 'Đồng hồ đang chỉ mấy giờ?';
+    msgEl.style.color = '#2f5f8f';
+    answersEl.innerHTML = '';
+    current.options.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ans';
+      b.textContent = v;
+      b.addEventListener('click', () => pick(b, v, myRound));
+      answersEl.appendChild(b);
+    });
+    if (shouldSpeak) {
+      speak('Đồng hồ đang chỉ mấy giờ?');
+    }
+  }
+
+  function pick(btn, v, myRound) {
+    if (locked || myRound !== roundId || !current) return;
+    ensureAudio();
+    locked = true;
+    [...answersEl.querySelectorAll('.ans')].forEach(b => {
+      b.disabled = true;
+      if (b.textContent === current.ans) b.classList.add('good');
+    });
+
+    let delayMs = 1400;
+    if (v === current.ans) {
+      score += 10;
+      msgEl.textContent = `Đúng rồi! Bây giờ là ${current.ans}! 🎉`;
+      msgEl.style.color = '#1f7a3a';
+      const newLevel = Math.min(3, 1 + Math.floor(score / 70));
+      if (newLevel !== level) {
+        level = newLevel;
+        sfx.level();
+        msgEl.textContent = `Lên cấp ${level}! Bây giờ là ${current.ans}! 🚀`;
+        speak(`Đúng rồi! Bây giờ là ${current.ans}. Bé lên cấp ${level}!`);
+        delayMs = 1700;
+      } else {
+        sfx.good();
+        speak(`Đúng rồi! Bây giờ là ${current.ans}!`);
+      }
+      if (score > best) {
+        best = score;
+        saveBest();
+        bestEl.textContent = String(best);
+      }
+    } else {
+      btn.classList.add('bad');
+      sfx.bad();
+      msgEl.textContent = `Chưa đúng rồi. Đáp án là ${current.ans}.`;
+      msgEl.style.color = '#b03a3a';
+      speak(`Chưa đúng rồi. Đáp án là ${current.ans}.`);
+      delayMs = 2000;
+    }
+
+    scoreEl.textContent = String(score);
+    levelEl.textContent = String(level);
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(() => {
+      if (myRound === roundId) {
+        render(true);
+      }
+    }, delayMs);
+  }
+
+  nextBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    clearTimeout(nextTimer);
+    nextTimer = null;
+    render(true);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    ensureAudio();
+    sfx.tap();
+    speak('Đồng hồ đang chỉ mấy giờ?');
+  });
+
+  muteBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    muteBtn.textContent = soundOn ? '🔊' : '🔇';
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+    if (!soundOn) {
+      stopSpeech();
+    } else {
+      ensureAudio();
+      sfx.tap();
+      if (!locked) {
+        speak('Đồng hồ đang chỉ mấy giờ?');
+      }
+    }
+  });
+
+  placeDial();
+  render(true);
+})();
+</script>
+</body>
+</html>

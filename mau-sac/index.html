@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bé Chọn Màu</title>
+  <style>
+    :root { --ink: #2b3a55; --shadow: 0 10px 24px rgba(43,58,85,.12); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100dvh; }
+    body {
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, #fff1a8 0 14%, transparent 15%),
+        radial-gradient(circle at 85% 15%, #ffd6e7 0 12%, transparent 13%),
+        radial-gradient(circle at 20% 85%, #c9f2d7 0 10%, transparent 11%),
+        linear-gradient(180deg, #fff7d6, #dff6ff);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .app {
+      min-height: 100dvh;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 12px 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: var(--shadow);
+      border: 2px solid #ffe3ef;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-left: auto;
+    }
+    .pill {
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      border: 2px solid #eef4ff;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pill b { color: #ff6fa5; font-size: 17px; }
+    .icon-btn {
+      border: 2px solid #eef4ff;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .icon-btn.muted { background: #f1f5f9; color: #64748b; }
+    .back:focus-visible, .icon-btn:focus-visible, .topic:focus-visible, .choice:focus-visible, .btn:focus-visible {
+      outline: 4px solid #2f7df4;
+      outline-offset: 2px;
+    }
+    .hero {
+      text-align: center;
+      background: rgba(255,255,255,.82);
+      border: 3px solid #fff;
+      border-radius: 26px;
+      padding: 12px 12px;
+      box-shadow: var(--shadow);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 6vw, 44px);
+      line-height: 1.1;
+      color: #ff5b96;
+      text-shadow: 0 2px 0 #fff;
+    }
+    .prompt-wrap {
+      margin: 8px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .prompt-visual {
+      width: 68px;
+      height: 68px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      border-radius: 20px;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 6px 14px rgba(43,58,85,.1);
+      flex-shrink: 0;
+    }
+    .prompt-visual.hidden { display: none; }
+    .prompt-visual svg { width: 54px; height: 54px; display: block; }
+    .prompt-visual .pv-emoji { font-size: 46px; line-height: 1; }
+    .prompt {
+      margin: 0;
+      font-size: clamp(20px, 4.8vw, 32px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #1e293b;
+    }
+    .target {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: 14px;
+      background: #fff4a8;
+      color: #7a4a00;
+    }
+    .sub {
+      margin: 6px 0 0;
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 700;
+      color: #4e6483;
+    }
+    .topics {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .topic {
+      border: 3px solid #eaf1ff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      background: #fff;
+      color: #4e6483;
+      box-shadow: 0 6px 14px rgba(43,58,85,.08);
+      min-height: 42px;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+    .topic.active {
+      background: #ffe9f2;
+      border-color: #ff8fb8;
+      color: #c83e76;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .choice {
+      appearance: none;
+      border: 5px solid #fff;
+      border-radius: 26px;
+      min-height: 132px;
+      padding: 12px 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 rgba(43,58,85,.08), 0 12px 22px rgba(43,58,85,.14);
+      transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+    .choice:active { transform: scale(.97); }
+    .choice[disabled] { cursor: default; }
+    .choice.swatch-white {
+      box-shadow: inset 0 0 0 3px #cbd5e1, 0 8px 0 rgba(43,58,85,.08), 0 12px 22px rgba(43,58,85,.14);
+    }
+    .choice .visual {
+      width: clamp(64px, 16vw, 90px);
+      height: clamp(64px, 16vw, 90px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .choice .visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,.14));
+    }
+    .choice .emoji {
+      font-size: clamp(46px, 11vw, 72px);
+      line-height: 1;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,.12));
+    }
+    .choice .name {
+      font-size: clamp(16px, 4vw, 24px);
+      font-weight: 900;
+      background: rgba(255,255,255,.94);
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(0,0,0,.1);
+      color: #1e293b;
+      border: 2px solid rgba(30,41,59,.08);
+      line-height: 1.15;
+    }
+    .choice.correct { outline: 6px solid #22c55e; animation: pop .35s ease; }
+    .choice.wrong { animation: shake .32s ease; }
+    .message {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(19px, 4.6vw, 28px);
+      font-weight: 900;
+      color: #475569;
+      padding: 4px 10px;
+    }
+    .message.good { color: #16a34a; }
+    .message.retry { color: #ea580c; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      min-height: 48px;
+      padding: 10px 20px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-listen {
+      background: linear-gradient(180deg, #ffe885, #ffd147);
+      color: #6b4200;
+    }
+    .btn-next {
+      background: linear-gradient(180deg, #8ee7b3, #48bd7c);
+      color: #fff;
+    }
+    .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+    .piece { position: absolute; top: -20px; width: 14px; height: 18px; border-radius: 4px; animation: fall linear forwards; opacity: .95; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 1; } }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    @media (min-width: 760px) {
+      .board.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .choice { min-height: 164px; }
+    }
+    @media (max-width: 390px) {
+      .app { padding: 10px 10px 16px; }
+      .back { padding: 7px 10px; font-size: 13.5px; }
+      .pill { padding: 7px 9px; font-size: 13px; }
+      .choice { min-height: 120px; padding: 10px 6px; }
+      .topic { font-size: 13px; padding: 7px 10px; min-height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <a class="back" href="../" aria-label="Quay về Game Box">← Game Box</a>
+      <div class="stats">
+        <div class="pill">Điểm <b id="score">0</b></div>
+        <div class="pill">Kỷ lục <b id="best">0</b></div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="false">🔊</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <h1>🎨 Bé Chọn Màu</h1>
+      <div class="prompt-wrap">
+        <div class="prompt-visual hidden" id="promptVisual" aria-hidden="true"></div>
+        <p class="prompt" id="prompt">Bé chọn màu <span class="target" id="targetName">Đỏ</span></p>
+      </div>
+      <p class="sub" id="subText">Chạm vào ô màu đúng nhé!</p>
+    </section>
+
+    <div class="topics" aria-label="Chủ đề">
+      <button class="topic active" type="button" data-topic="basic">Màu cơ bản</button>
+      <button class="topic" type="button" data-topic="things">Đồ vật quen thuộc</button>
+      <button class="topic" type="button" data-topic="nature">Trái cây &amp; Động vật</button>
+      <button class="topic" type="button" data-topic="vehicles">Xe cộ</button>
+      <button class="topic" type="button" data-topic="clothes">Quần áo</button>
+    </div>
+
+    <section class="board four" id="board" aria-label="Các lựa chọn"></section>
+    <div class="message" id="message" aria-live="polite">Bé thử chọn xem nào!</div>
+    <div class="controls">
+      <button class="btn btn-listen" id="repeatBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn-next" id="nextBtn" type="button">Câu khác 🔄</button>
+    </div>
+  </main>
+  <div class="confetti" id="confetti"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const COLORS = [
+        { key: 'red',    name: 'Đỏ',         value: '#e53935', stroke: '#9f1d1b' },
+        { key: 'yellow', name: 'Vàng',       value: '#f4c21f', stroke: '#9e7800' },
+        { key: 'green',  name: 'Xanh lá',    value: '#3cb371', stroke: '#1f7044' },
+        { key: 'blue',   name: 'Xanh dương', value: '#2f7df4', stroke: '#184fa8' },
+        { key: 'orange', name: 'Cam',        value: '#f38a20', stroke: '#a85305' },
+        { key: 'purple', name: 'Tím',        value: '#8e5bd6', stroke: '#562f94' },
+        { key: 'pink',   name: 'Hồng',       value: '#f06ca8', stroke: '#a63468' },
+        { key: 'brown',  name: 'Nâu',        value: '#8b5a3c', stroke: '#54331f' },
+        { key: 'black',  name: 'Đen',        value: '#2f3542', stroke: '#111827' },
+        { key: 'white',  name: 'Trắng',      value: '#ffffff', stroke: '#64748b' },
+        { key: 'gray',   name: 'Xám',        value: '#94a3b8', stroke: '#475569' },
+        { key: 'teal',   name: 'Xanh ngọc',  value: '#1fb5ad', stroke: '#0f736e' }
+      ];
+
+      function colorByKey(key) {
+        return COLORS.find(function (c) { return c.key === key; }) || COLORS[0];
+      }
+
+      // Crisp inline SVG drawings colored with the exact color hex so 3-4yo kids always see true colors on every OS
+      function makeSvg(shape, colorKey) {
+        const c = colorByKey(colorKey);
+        const f = c.value;
+        const s = c.stroke;
+        const hi = colorKey === 'white' ? '#f1f5f9' : 'rgba(255,255,255,0.28)';
+        const body = {
+          shirt: '<path d="M26 20 L42 14 C48 22 52 22 58 14 L74 20 L88 38 L75 48 L69 40 L69 84 L31 84 L31 40 L25 48 L12 38 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M40 16 C45 24 55 24 60 16" fill="none" stroke="' + s + '" stroke-width="3.5" stroke-linecap="round"/>',
+          dress: '<path d="M36 16 L46 22 L54 22 L64 16 L70 36 L84 84 L16 84 L30 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M31 46 L69 46" stroke="' + s + '" stroke-width="3.5" stroke-linecap="round"/>',
+          pants: '<path d="M28 16 L72 16 L78 86 L55 86 L50 48 L45 86 L22 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="29" y1="26" x2="71" y2="26" stroke="' + s + '" stroke-width="3"/>',
+          scarf: '<path d="M24 26 C24 18 76 18 76 26 L76 44 C76 52 24 52 24 44 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><path d="M52 44 L72 44 L76 84 L54 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="57" y1="84" x2="57" y2="91" stroke="' + s + '" stroke-width="3.5" stroke-linecap="round"/><line x1="65" y1="84" x2="65" y2="91" stroke="' + s + '" stroke-width="3.5" stroke-linecap="round"/><line x1="73" y1="84" x2="73" y2="91" stroke="' + s + '" stroke-width="3.5" stroke-linecap="round"/>',
+          hat: '<path d="M26 60 C26 28 74 28 74 60 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><rect x="14" y="58" width="72" height="14" rx="7" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="50" cy="24" r="6" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/>',
+          bow: '<path d="M50 50 L20 28 C12 38 12 62 20 72 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M50 50 L80 28 C88 38 88 62 80 72 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="11" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>',
+          boot: '<path d="M32 16 L60 16 L60 56 L78 62 C84 64 86 70 86 76 L86 82 L24 82 L24 58 L32 52 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><rect x="24" y="75" width="62" height="8" rx="3" fill="' + s + '"/>',
+          sock: '<path d="M36 16 L66 16 L66 56 L78 64 C84 69 82 80 72 84 L48 84 C36 84 30 74 36 62 L36 16 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="36" y1="28" x2="66" y2="28" stroke="' + s + '" stroke-width="3.5"/>',
+          glove: '<path d="M32 82 L32 44 C32 36 42 36 42 44 L42 26 C42 18 52 18 52 26 L52 22 C52 14 62 14 62 22 L62 28 C62 20 72 20 72 28 L72 62 C72 74 64 82 52 82 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M32 54 L22 46 C17 42 22 33 28 38 L34 44" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>',
+          jacket: '<path d="M26 20 L42 14 L50 24 L58 14 L74 20 L88 46 L76 54 L68 42 L68 84 L32 84 L32 42 L24 54 L12 46 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="50" y1="24" x2="50" y2="84" stroke="' + s + '" stroke-width="3.5"/>',
+          skirt: '<path d="M30 22 L70 22 L84 80 L16 80 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="30" y1="32" x2="70" y2="32" stroke="' + s + '" stroke-width="3.5"/><line x1="42" y1="32" x2="36" y2="80" stroke="' + s + '" stroke-width="2.5"/><line x1="58" y1="32" x2="64" y2="80" stroke="' + s + '" stroke-width="2.5"/>',
+          cap: '<path d="M20 58 C20 26 74 26 74 58 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><path d="M18 58 L88 58 C90 66 82 70 72 68 L20 64 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>',
+          car: '<path d="M14 54 L22 32 C24 27 30 24 36 24 L64 24 C70 24 76 27 78 32 L86 54 L90 54 C93 54 95 57 95 61 L95 72 L5 72 L5 61 C5 57 7 54 10 54 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M28 48 L33 32 L67 32 L72 48 Z" fill="#dff6ff" stroke="' + s + '" stroke-width="3"/><circle cx="26" cy="74" r="11" fill="#334155" stroke="#fff" stroke-width="3"/><circle cx="74" cy="74" r="11" fill="#334155" stroke="#fff" stroke-width="3"/>',
+          bus: '<rect x="10" y="24" width="80" height="48" rx="12" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><rect x="18" y="34" width="16" height="16" rx="3" fill="#dff6ff" stroke="' + s + '" stroke-width="2.5"/><rect x="42" y="34" width="16" height="16" rx="3" fill="#dff6ff" stroke="' + s + '" stroke-width="2.5"/><rect x="66" y="34" width="16" height="16" rx="3" fill="#dff6ff" stroke="' + s + '" stroke-width="2.5"/><circle cx="28" cy="74" r="10" fill="#334155" stroke="#fff" stroke-width="3"/><circle cx="72" cy="74" r="10" fill="#334155" stroke="#fff" stroke-width="3"/>',
+          truck: '<rect x="8" y="28" width="52" height="42" rx="6" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><path d="M60 38 L80 38 L90 52 L90 70 L60 70 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><polygon points="66,43 78,43 84,52 66,52" fill="#dff6ff" stroke="' + s + '" stroke-width="2.5"/><circle cx="26" cy="73" r="10" fill="#334155" stroke="#fff" stroke-width="3"/><circle cx="76" cy="73" r="10" fill="#334155" stroke="#fff" stroke-width="3"/>',
+          bike: '<circle cx="24" cy="68" r="16" fill="none" stroke="' + s + '" stroke-width="5"/><circle cx="76" cy="68" r="16" fill="none" stroke="' + s + '" stroke-width="5"/><path d="M24 68 L44 40 L68 40 L50 68 Z" fill="none" stroke="' + f + '" stroke-width="6" stroke-linejoin="round"/><path d="M64 30 L72 30 L76 68" fill="none" stroke="' + f + '" stroke-width="5" stroke-linecap="round"/><line x1="36" y1="36" x2="50" y2="36" stroke="' + s + '" stroke-width="5" stroke-linecap="round"/>',
+          plane: '<path d="M12 56 L42 48 L56 16 L66 16 L60 44 L84 40 L90 48 L60 56 L66 84 L56 84 L42 60 L12 64 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>',
+          train: '<rect x="18" y="26" width="64" height="44" rx="10" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><rect x="26" y="14" width="16" height="14" rx="3" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><rect x="52" y="34" width="22" height="16" rx="4" fill="#dff6ff" stroke="' + s + '" stroke-width="3"/><circle cx="30" cy="74" r="9" fill="#334155" stroke="#fff" stroke-width="3"/><circle cx="52" cy="74" r="9" fill="#334155" stroke="#fff" stroke-width="3"/><circle cx="72" cy="74" r="9" fill="#334155" stroke="#fff" stroke-width="3"/>',
+          boat: '<path d="M12 62 L88 62 L76 80 L24 80 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><line x1="48" y1="18" x2="48" y2="62" stroke="' + s + '" stroke-width="4"/><path d="M48 20 L78 56 L48 56 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M44 28 L22 56 L44 56 Z" fill="' + hi + '" stroke="' + s + '" stroke-width="3" stroke-linejoin="round"/>',
+          rocket: '<path d="M50 10 C66 24 70 46 66 72 L34 72 C30 46 34 24 50 10 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><path d="M34 54 L18 72 L34 72 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><path d="M66 54 L82 72 L66 72 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="50" cy="40" r="10" fill="#dff6ff" stroke="' + s + '" stroke-width="3.5"/><path d="M42 74 L50 90 L58 74 Z" fill="#f97316"/>',
+          sky: '<rect x="10" y="14" width="80" height="72" rx="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="30" cy="34" r="9" fill="#fde047"/><path d="M42 64 C36 64 33 58 37 54 C39 46 50 44 56 49 C62 46 72 50 71 58 C75 60 74 66 68 66 L42 66 Z" fill="#ffffff"/>',
+          cloud: '<path d="M26 72 C15 72 10 62 15 53 C17 42 29 36 39 41 C45 28 65 28 71 42 C82 42 88 52 85 62 C83 68 78 72 70 72 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>',
+          flower: '<circle cx="50" cy="26" r="15" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="72" cy="42" r="15" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="64" cy="68" r="15" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="36" cy="68" r="15" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="28" cy="42" r="15" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/><circle cx="50" cy="49" r="13" fill="#fde047" stroke="' + s + '" stroke-width="3"/>',
+          gem: '<polygon points="28,20 72,20 88,42 50,86 12,42" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><polyline points="12,42 88,42" fill="none" stroke="' + s + '" stroke-width="3"/><polyline points="28,20 40,42 50,86 60,42 72,20" fill="none" stroke="' + s + '" stroke-width="3"/>',
+          octopus: '<circle cx="50" cy="38" r="24" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><path d="M26 52 C20 68 18 78 24 84 M38 58 C36 72 34 82 40 86 M62 58 C64 72 66 82 60 86 M74 52 C80 68 82 78 76 84" fill="none" stroke="' + f + '" stroke-width="9" stroke-linecap="round"/><path d="M26 52 C20 68 18 78 24 84 M38 58 C36 72 34 82 40 86 M62 58 C64 72 66 82 60 86 M74 52 C80 68 82 78 76 84" fill="none" stroke="' + s + '" stroke-width="3" stroke-linecap="round"/><circle cx="41" cy="37" r="4" fill="#fff"/><circle cx="59" cy="37" r="4" fill="#fff"/><circle cx="42" cy="37" r="2" fill="#1e293b"/><circle cx="60" cy="37" r="2" fill="#1e293b"/><path d="M44 47 Q50 52 56 47" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+          fish: '<ellipse cx="46" cy="52" rx="30" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><polygon points="72,52 92,34 92,70" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="48" r="4.5" fill="#fff"/><circle cx="31" cy="48" r="2.2" fill="#1e293b"/><path d="M24 58 Q30 62 36 58" fill="none" stroke="' + s + '" stroke-width="2.5" stroke-linecap="round"/>',
+          rabbit: '<ellipse cx="38" cy="24" rx="8" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="62" cy="24" rx="8" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="50" cy="60" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="40" cy="56" r="3.5" fill="#1e293b"/><circle cx="60" cy="56" r="3.5" fill="#1e293b"/><ellipse cx="50" cy="64" rx="4.5" ry="3" fill="#f472b6"/>',
+          cat: '<polygon points="22,42 26,16 44,32" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><polygon points="78,42 74,16 56,32" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="56" r="28" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="40" cy="52" r="4" fill="#fde047"/><circle cx="60" cy="52" r="4" fill="#fde047"/><circle cx="40" cy="52" r="1.8" fill="#111827"/><circle cx="60" cy="52" r="1.8" fill="#111827"/><polygon points="46,60 54,60 50,65" fill="#f472b6"/>',
+          mouse: '<circle cx="26" cy="32" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="74" cy="32" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="50" cy="56" r="25" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><circle cx="41" cy="52" r="3.5" fill="#1e293b"/><circle cx="59" cy="52" r="3.5" fill="#1e293b"/><circle cx="50" cy="62" r="4" fill="#f472b6"/>',
+          balloon: '<ellipse cx="50" cy="40" rx="26" ry="30" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><polygon points="45,70 55,70 50,76" fill="' + f + '" stroke="' + s + '" stroke-width="3"/><path d="M50 76 Q44 86 52 94" fill="none" stroke="' + s + '" stroke-width="3" stroke-linecap="round"/>'
+        };
+        return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + (body[shape] || body.balloon) + '</svg>';
+      }
+
+      // Note: `label` and `askName` NEVER contain the color name so the question never leaks the answer!
+      const THINGS = [
+        { label: 'Quả chuối',  askName: 'Quả chuối này',  emoji: '🍌', color: 'yellow' },
+        { label: 'Quả táo',    askName: 'Quả táo này',    emoji: '🍎', color: 'red' },
+        { label: 'Quả bí ngô', askName: 'Quả bí ngô này', emoji: '🎃', color: 'orange' },
+        { label: 'Chùm nho',   askName: 'Chùm nho này',   emoji: '🍇', color: 'purple' },
+        { label: 'Cái cây',    askName: 'Tán cây này',    emoji: '🌳', color: 'green' },
+        { label: 'Bầu trời',   askName: 'Bầu trời này',   svg: 'sky',    color: 'blue' },
+        { label: 'Đám mây',    askName: 'Đám mây này',    svg: 'cloud',  color: 'white' },
+        { label: 'Bông hoa',   askName: 'Bông hoa này',   svg: 'flower', color: 'pink' },
+        { label: 'Gấu bông',   askName: 'Bạn gấu bông này', emoji: '🧸', color: 'brown' },
+        { label: 'Con mèo',    askName: 'Bạn mèo này',    svg: 'cat',    color: 'black' },
+        { label: 'Con voi',    askName: 'Bạn voi này',    emoji: '🐘',   color: 'gray' },
+        { label: 'Viên đá quý', askName: 'Viên đá quý này', svg: 'gem',  color: 'teal' }
+      ];
+
+      const NATURE = [
+        { label: 'Dâu tây',    askName: 'Quả dâu tây này',  emoji: '🍓', color: 'red' },
+        { label: 'Quả chanh',  askName: 'Quả chanh này',    emoji: '🍋', color: 'yellow' },
+        { label: 'Con khỉ',    askName: 'Bạn khỉ này',      emoji: '🐒', color: 'brown' },
+        { label: 'Con ếch',    askName: 'Bạn ếch này',      emoji: '🐸', color: 'green' },
+        { label: 'Cá voi',     askName: 'Bạn cá voi này',   emoji: '🐳', color: 'blue' },
+        { label: 'Con cáo',    askName: 'Bạn cáo này',      emoji: '🦊', color: 'orange' },
+        { label: 'Bạch tuộc',  askName: 'Bạn bạch tuộc này', svg: 'octopus', color: 'purple' },
+        { label: 'Con heo',    askName: 'Bạn heo này',      emoji: '🐷', color: 'pink' },
+        { label: 'Con mèo',    askName: 'Bạn mèo này',      svg: 'cat',  color: 'black' },
+        { label: 'Con thỏ',    askName: 'Bạn thỏ này',      svg: 'rabbit', color: 'white' },
+        { label: 'Con chuột',  askName: 'Bạn chuột này',    svg: 'mouse', color: 'gray' },
+        { label: 'Con cá',     askName: 'Bạn cá này',       svg: 'fish', color: 'teal' }
+      ];
+
+      const VEHICLES = [
+        { label: 'Ô tô',       askName: 'Chiếc ô tô này',    svg: 'car',    color: 'red' },
+        { label: 'Xe buýt',    askName: 'Chiếc xe buýt này', svg: 'bus',    color: 'yellow' },
+        { label: 'Xe đạp',     askName: 'Chiếc xe đạp này',  svg: 'bike',   color: 'green' },
+        { label: 'Ô tô',       askName: 'Chiếc ô tô này',    svg: 'car',    color: 'blue' },
+        { label: 'Xe tải',     askName: 'Chiếc xe tải này',  svg: 'truck',  color: 'orange' },
+        { label: 'Máy bay',    askName: 'Chiếc máy bay này', svg: 'plane',  color: 'purple' },
+        { label: 'Xe buýt',    askName: 'Chiếc xe buýt này', svg: 'bus',    color: 'pink' },
+        { label: 'Tàu hỏa',    askName: 'Đoàn tàu hỏa này',  svg: 'train',  color: 'brown' },
+        { label: 'Ô tô',       askName: 'Chiếc ô tô này',    svg: 'car',    color: 'black' },
+        { label: 'Xe tải',     askName: 'Chiếc xe tải này',  svg: 'truck',  color: 'white' },
+        { label: 'Tên lửa',    askName: 'Chiếc tên lửa này', svg: 'rocket', color: 'gray' },
+        { label: 'Thuyền buồm', askName: 'Chiếc thuyền này', svg: 'boat',   color: 'teal' }
+      ];
+
+      const CLOTHES = [
+        { label: 'Áo thun',    askName: 'Chiếc áo này',      svg: 'shirt',  color: 'red' },
+        { label: 'Áo khoác',   askName: 'Chiếc áo khoác này', svg: 'jacket', color: 'yellow' },
+        { label: 'Chiếc váy',  askName: 'Chiếc váy này',     svg: 'dress',  color: 'green' },
+        { label: 'Chiếc quần', askName: 'Chiếc quần này',    svg: 'pants',  color: 'blue' },
+        { label: 'Mũ lưỡi trai', askName: 'Chiếc mũ này',    svg: 'cap',    color: 'orange' },
+        { label: 'Chân váy',   askName: 'Chiếc chân váy này', svg: 'skirt', color: 'purple' },
+        { label: 'Chiếc nơ',   askName: 'Chiếc nơ này',      svg: 'bow',    color: 'pink' },
+        { label: 'Đôi ủng',    askName: 'Chiếc ủng này',     svg: 'boot',   color: 'brown' },
+        { label: 'Chiếc mũ',   askName: 'Chiếc mũ này',      svg: 'hat',    color: 'black' },
+        { label: 'Chiếc tất',  askName: 'Chiếc tất này',     svg: 'sock',   color: 'white' },
+        { label: 'Găng tay',   askName: 'Chiếc găng tay này', svg: 'glove', color: 'gray' },
+        { label: 'Khăn quàng', askName: 'Chiếc khăn này',    svg: 'scarf',  color: 'teal' }
+      ];
+
+      const PRAISES = ['Giỏi quá!', 'Đúng rồi!', 'Tuyệt lắm!', 'Bé giỏi quá!', 'Xuất sắc!'];
+      const RETRIES = ['Thử lại nhé!', 'Gần đúng rồi!', 'Mình chọn lại nào!', 'Chưa đúng, thử lại nhé!'];
+      const BEST_KEY = 'mau-sac-best-v1';
+      const MUTE_KEY = 'star-catch-muted-v1';
+
+      const scoreEl = document.getElementById('score');
+      const bestEl = document.getElementById('best');
+      const promptEl = document.getElementById('prompt');
+      const promptVisualEl = document.getElementById('promptVisual');
+      const subTextEl = document.getElementById('subText');
+      const boardEl = document.getElementById('board');
+      const messageEl = document.getElementById('message');
+      const nextBtn = document.getElementById('nextBtn');
+      const repeatBtn = document.getElementById('repeatBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const confettiEl = document.getElementById('confetti');
+      const topicBtns = Array.from(document.querySelectorAll('.topic'));
+
+      let score = 0;
+      let best = 0;
+      let muted = false;
+      let topic = 'basic';
+      let locked = false;
+      let audioCtx = null;
+      let roundId = 0;
+      let nextRoundTimer = null;
+      let confettiTimer = null;
+      let currentSpokenPrompt = '';
+      let lastKey = '';
+      let hasUserGesture = false;
+
+      function loadState() {
+        try {
+          const v = Number(localStorage.getItem(BEST_KEY) || 0);
+          best = Number.isFinite(v) && v > 0 ? v : 0;
+          muted = localStorage.getItem(MUTE_KEY) === '1';
+        } catch (e) {
+          best = 0;
+          muted = false;
+        }
+        bestEl.textContent = String(best);
+        updateMuteUI();
+      }
+
+      function saveBest() {
+        try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+      }
+
+      function saveMute() {
+        try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        muteBtn.classList.toggle('muted', muted);
+        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', muted ? 'Đang tắt âm thanh, bấm để bật' : 'Đang bật âm thanh, bấm để tắt');
+      }
+
+      function stopSpeech() {
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      function speak(text) {
+        if (muted || !text) return;
+        try {
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'vi-VN';
+          u.rate = 0.92;
+          const voices = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
+          const vi = voices.find(function (v) { return /^vi(-|_|$)/i.test(v.lang || ''); });
+          if (vi) u.voice = vi;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function ensureAudio() {
+        if (muted) return null;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function beep(freq, dur, type, vol, slide, delay) {
+        if (muted) return;
+        try {
+          freq = freq || 440;
+          dur = dur || 0.12;
+          type = type || 'sine';
+          vol = vol || 0.05;
+          delay = delay || 0;
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+          if (slide) {
+            o.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), ctx.currentTime + delay + dur);
+          }
+          g.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+          g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + dur);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(ctx.currentTime + delay);
+          o.stop(ctx.currentTime + delay + dur + 0.02);
+        } catch (e) {}
+      }
+
+      const sfx = {
+        tap: function () { beep(520, 0.06, 'sine', 0.04, 80); },
+        good: function () { beep(660, 0.09, 'sine', 0.06, 120); beep(920, 0.14, 'sine', 0.06, 0, 0.08); },
+        bad: function () { beep(220, 0.18, 'triangle', 0.05, -40); }
+      };
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      function setTopic(next) {
+        topic = next;
+        topicBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.topic === topic); });
+        newRound(true);
+      }
+
+      function renderItemVisual(item) {
+        if (item.svg) return makeSvg(item.svg, item.color);
+        return '<span class="emoji">' + item.emoji + '</span>';
+      }
+
+      function makeBasicRound() {
+        const choices = shuffle(COLORS).slice(0, 4);
+        let target = pick(choices);
+        if (target.key === lastKey) {
+          target = choices.find(function (c) { return c.key !== lastKey; }) || target;
+        }
+        lastKey = target.key;
+        promptVisualEl.classList.add('hidden');
+        promptVisualEl.innerHTML = '';
+        promptEl.innerHTML = 'Bé chọn màu <span class="target" id="targetName"></span>';
+        document.getElementById('targetName').textContent = target.name;
+        subTextEl.textContent = 'Chạm vào ô màu đúng nhé!';
+        currentSpokenPrompt = 'Bé hãy chọn màu ' + target.name + ' nhé!';
+        return choices.map(function (c) {
+          return { key: c.key, label: c.name, bg: c.value, isSwatch: true, isCorrect: c.key === target.key };
+        });
+      }
+
+      function makeThingRound(list, sub) {
+        const askColorName = Math.random() < 0.5;
+        const choices = shuffle(list).slice(0, 4);
+        let pickedItem = pick(choices);
+        if (pickedItem.color === lastKey) {
+          pickedItem = choices.find(function (it) { return it.color !== lastKey; }) || pickedItem;
+        }
+        lastKey = pickedItem.color;
+        const pickedColor = colorByKey(pickedItem.color);
+
+        if (askColorName) {
+          promptVisualEl.classList.add('hidden');
+          promptVisualEl.innerHTML = '';
+          promptEl.innerHTML = 'Cái nào màu <span class="target" id="targetName"></span>?';
+          document.getElementById('targetName').textContent = pickedColor.name;
+          subTextEl.textContent = sub;
+          currentSpokenPrompt = 'Cái nào có màu ' + pickedColor.name + '?';
+          return choices.map(function (item) {
+            return {
+              key: item.color,
+              label: item.label,
+              bg: '#ffffff',
+              item: item,
+              isSwatch: false,
+              isCorrect: item.color === pickedColor.key
+            };
+          });
+        } else {
+          promptVisualEl.classList.remove('hidden');
+          if (pickedItem.svg) {
+            promptVisualEl.innerHTML = makeSvg(pickedItem.svg, pickedItem.color);
+          } else {
+            promptVisualEl.innerHTML = '<span class="pv-emoji">' + pickedItem.emoji + '</span>';
+          }
+          promptEl.textContent = pickedItem.askName + ' màu gì?';
+          subTextEl.textContent = 'Bé nhìn hình và chọn đúng màu nhé!';
+          currentSpokenPrompt = pickedItem.askName + ' màu gì?';
+          const distractors = shuffle(COLORS.filter(function (c) { return c.key !== pickedColor.key; })).slice(0, 3);
+          const colorChoices = shuffle([pickedColor].concat(distractors));
+          return colorChoices.map(function (c) {
+            return { key: c.key, label: c.name, bg: c.value, isSwatch: true, isCorrect: c.key === pickedColor.key };
+          });
+        }
+      }
+
+      function newRound(shouldSpeak) {
+        clearTimeout(nextRoundTimer);
+        nextRoundTimer = null;
+        roundId += 1;
+        const myRound = roundId;
+        locked = false;
+        messageEl.textContent = 'Bé thử chọn xem nào!';
+        messageEl.className = 'message';
+
+        let options = [];
+        if (topic === 'basic') options = makeBasicRound();
+        else if (topic === 'things') options = makeThingRound(THINGS, 'Bé nhìn đồ vật và chọn đúng màu nhé!');
+        else if (topic === 'nature') options = makeThingRound(NATURE, 'Bé nhìn trái cây và con vật rồi chọn nhé!');
+        else if (topic === 'vehicles') options = makeThingRound(VEHICLES, 'Bé nhìn màu các phương tiện rồi chọn nhé!');
+        else options = makeThingRound(CLOTHES, 'Bé nhìn màu quần áo rồi chọn nhé!');
+
+        renderOptions(options, myRound);
+        if (shouldSpeak || hasUserGesture) {
+          speak(currentSpokenPrompt);
+        }
+      }
+
+      function renderOptions(options, myRound) {
+        boardEl.innerHTML = '';
+        options.forEach(function (opt) {
+          const btn = document.createElement('button');
+          btn.className = 'choice';
+          btn.type = 'button';
+          btn.style.background = opt.bg;
+          if (opt.isSwatch && opt.key === 'white') {
+            btn.classList.add('swatch-white');
+          }
+          if (opt.item) {
+            const vis = document.createElement('div');
+            vis.className = 'visual';
+            vis.innerHTML = renderItemVisual(opt.item);
+            btn.appendChild(vis);
+          }
+          const name = document.createElement('span');
+          name.className = 'name';
+          name.textContent = opt.label;
+          btn.appendChild(name);
+          btn.setAttribute('aria-label', opt.label);
+          btn.addEventListener('click', function () {
+            hasUserGesture = true;
+            onPick(btn, opt, myRound);
+          });
+          boardEl.appendChild(btn);
+        });
+      }
+
+      function celebrate() {
+        clearTimeout(confettiTimer);
+        confettiEl.innerHTML = '';
+        const colors = ['#ff8fb1', '#ffd966', '#8ee7b3', '#8fd3ff', '#c9a7ff', '#ffb37a'];
+        for (let i = 0; i < 18; i++) {
+          const p = document.createElement('div');
+          p.className = 'piece';
+          p.style.left = (Math.random() * 100) + 'vw';
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = (1.2 + Math.random() * 0.8) + 's';
+          p.style.animationDelay = (Math.random() * 0.15) + 's';
+          confettiEl.appendChild(p);
+        }
+        confettiTimer = setTimeout(function () {
+          confettiEl.innerHTML = '';
+          confettiTimer = null;
+        }, 1900);
+      }
+
+      function onPick(btn, opt, myRound) {
+        ensureAudio();
+        if (locked || myRound !== roundId) return;
+        sfx.tap();
+
+        if (opt.isCorrect) {
+          locked = true;
+          btn.classList.add('correct');
+          Array.from(boardEl.children).forEach(function (b) { b.disabled = true; });
+          score += 1;
+          if (score > best) {
+            best = score;
+            saveBest();
+            bestEl.textContent = String(best);
+          }
+          scoreEl.textContent = String(score);
+          const praise = pick(PRAISES);
+          messageEl.textContent = praise + ' 🎉';
+          messageEl.className = 'message good';
+          sfx.good();
+          celebrate();
+          speak(praise);
+          clearTimeout(nextRoundTimer);
+          nextRoundTimer = setTimeout(function () {
+            if (myRound === roundId) newRound(true);
+          }, 1350);
+        } else {
+          btn.classList.add('wrong');
+          messageEl.textContent = pick(RETRIES);
+          messageEl.className = 'message retry';
+          sfx.bad();
+          setTimeout(function () { btn.classList.remove('wrong'); }, 340);
+        }
+      }
+
+      topicBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          hasUserGesture = true;
+          ensureAudio();
+          sfx.tap();
+          setTopic(b.dataset.topic);
+        });
+      });
+
+      nextBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        sfx.tap();
+        newRound(true);
+      });
+
+      repeatBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        sfx.tap();
+        speak(currentSpokenPrompt);
+      });
+
+      muteBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        muted = !muted;
+        saveMute();
+        updateMuteUI();
+        if (muted) {
+          stopSpeech();
+        } else {
+          ensureAudio();
+          sfx.tap();
+        }
+      });
+
+      document.addEventListener('pointerdown', function () {
+        hasUserGesture = true;
+        ensureAudio();
+      }, { once: true, passive: true });
+
+      loadState();
+      newRound(false);
+    })();
+  </script>
+</body>
+</html>

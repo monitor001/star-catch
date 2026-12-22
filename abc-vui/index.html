@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bé Học Chữ ABC</title>
+  <style>
+    :root {
+      --bg1: #fff7b2;
+      --bg2: #b8f1ff;
+      --bg3: #ffd6ec;
+      --card: #ffffffee;
+      --ink: #2a2a5a;
+      --good: #2fb86b;
+      --bad: #ff7a7a;
+      --accent: #ff8a3d;
+      --shadow: 0 10px 0 rgba(0,0,0,.07), 0 16px 28px rgba(40,40,90,.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100dvh; overflow-x: hidden; }
+    body {
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 15%, #fff 0 8%, transparent 9%),
+        radial-gradient(circle at 85% 20%, #fff8 0 10%, transparent 11%),
+        radial-gradient(circle at 20% 85%, #fff7 0 9%, transparent 10%),
+        linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+      min-height: 100dvh;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .app {
+      min-height: 100dvh;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 12px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      color: #4a4a8a;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 5px 0 rgba(0,0,0,.07);
+      border: 3px solid #f0f0ff;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .back:active { transform: translateY(2px); }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .pill {
+      background: #fff;
+      border: 3px solid #f0f0ff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #5b5b96;
+      box-shadow: 0 5px 0 rgba(0,0,0,.07);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pill b { color: #ff8a3d; font-size: 17px; }
+    .pill.best b { color: #4aa86a; }
+    .icon-btn {
+      border: 3px solid #f0f0ff;
+      background: #fff;
+      color: #4a4a8a;
+      border-radius: 999px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0,0,0,.07);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .icon-btn.muted { background: #f1f5f9; color: #64748b; }
+    .back:focus-visible, .icon-btn:focus-visible, .group-btn:focus-visible, .answer:focus-visible, .ctrl-btn:focus-visible {
+      outline: 4px solid #6366f1;
+      outline-offset: 2px;
+    }
+
+    .title-wrap { text-align: center; padding: 2px 6px 0; }
+    .title {
+      margin: 0;
+      font-size: clamp(26px, 6.5vw, 42px);
+      line-height: 1.08;
+      color: #ff4f98;
+      text-shadow: 2px 3px 0 #fff, 4px 5px 0 rgba(0,0,0,.06);
+      letter-spacing: 0.6px;
+    }
+    .subtitle { margin: 4px 0 0; font-size: 15px; color: #5b5b96; font-weight: 700; }
+
+    .groups {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .group-btn {
+      border: 3px solid #eaeaff;
+      background: #fff;
+      color: #555592;
+      border-radius: 999px;
+      padding: 7px 13px;
+      min-height: 40px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,.06);
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+    .group-btn.active {
+      background: #ffe8f3;
+      border-color: #ff8bc0;
+      color: #c83376;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 28px;
+      padding: 14px 14px 12px;
+      box-shadow: var(--shadow);
+      border: 4px solid #fff;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -40px auto auto -40px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: #ffe68055;
+      pointer-events: none;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: auto -30px -30px auto;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: #b8f1ff55;
+      pointer-events: none;
+    }
+    .prompt {
+      position: relative;
+      margin: 0;
+      font-size: clamp(21px, 5vw, 34px);
+      font-weight: 900;
+      color: #5252a3;
+    }
+    .prompt .target-letter {
+      display: inline-block;
+      color: #ff4f98;
+      font-size: 1.2em;
+      padding: 0 6px;
+    }
+    .hero {
+      position: relative;
+      margin: 8px auto 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .big-letter {
+      font-size: clamp(82px, 21vw, 150px);
+      line-height: .92;
+      font-weight: 900;
+      color: #ff8a3d;
+      text-shadow: 4px 6px 0 #fff, 7px 10px 0 rgba(0,0,0,.07);
+      min-width: 100px;
+    }
+    .hero-emoji {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 130px;
+    }
+    .hero-emoji .emoji {
+      font-size: clamp(64px, 15vw, 108px);
+      line-height: 1;
+      filter: drop-shadow(0 8px 8px rgba(0,0,0,.12));
+      animation: bob 2s ease-in-out infinite;
+    }
+    .word-box {
+      margin-top: 6px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f0fff5;
+      padding: 6px 16px;
+      border-radius: 18px;
+      border: 3px solid #d0f0da;
+    }
+    .word-en {
+      font-size: clamp(19px, 4.4vw, 27px);
+      font-weight: 900;
+      color: #1e8749;
+      line-height: 1.15;
+    }
+    .word-en .lead {
+      color: #ff4f98;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .word-vi {
+      font-size: clamp(14px, 3.4vw, 17px);
+      font-weight: 800;
+      color: #5b6d88;
+      margin-top: 2px;
+    }
+    @keyframes bob {
+      0%,100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+
+    .message {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(19px, 4.6vw, 28px);
+      font-weight: 900;
+      padding: 4px 10px;
+      color: #5a5a96;
+      transition: transform .15s ease;
+    }
+    .message.pop { transform: scale(1.04); }
+    .message.good { color: #1e9e54; }
+    .message.bad { color: #e85d5d; }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 2px 2px 0;
+    }
+    .answer {
+      appearance: none;
+      border: none;
+      border-radius: 24px;
+      padding: 14px 8px;
+      min-height: 104px;
+      background: linear-gradient(180deg, #fff, #f7f7ff);
+      box-shadow: 0 9px 0 #e6e6f5, 0 14px 18px rgba(40,40,90,.12);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      color: #4a4ab0;
+      position: relative;
+      transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+      touch-action: manipulation;
+    }
+    .answer:active { transform: translateY(4px); box-shadow: 0 5px 0 #e6e6f5, 0 8px 12px rgba(40,40,90,.12); }
+    .answer .letter { font-size: clamp(48px, 11vw, 72px); line-height: 0.95; font-weight: 900; }
+    .answer .mini { font-size: clamp(22px, 5vw, 32px); line-height: 1; }
+    .answer:nth-child(1) { background: linear-gradient(180deg, #fff7fb, #ffeaf4); color: #e04d8c; }
+    .answer:nth-child(2) { background: linear-gradient(180deg, #f5fbff, #eaf6ff); color: #3680cf; }
+    .answer:nth-child(3) { background: linear-gradient(180deg, #f7fff5, #ebffe8); color: #389858; }
+    .answer:nth-child(4) { background: linear-gradient(180deg, #fffaf0, #fff0d8); color: #df7818; }
+    .answer.correct {
+      background: linear-gradient(180deg, #eaffef, #c9ffd9) !important;
+      color: #1e9b58 !important;
+      box-shadow: 0 9px 0 #aee7bf, 0 14px 18px rgba(40,120,70,.18);
+      outline: 5px solid #7ee2a7;
+    }
+    .answer.wrong {
+      background: linear-gradient(180deg, #fff3f3, #ffe3e3) !important;
+      color: #e86a6a !important;
+      box-shadow: 0 9px 0 #f2caca, 0 14px 18px rgba(120,40,40,.10);
+      filter: saturate(.8);
+    }
+    .answer[disabled] { cursor: default; }
+
+    .footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+    .stars {
+      font-size: 22px;
+      min-height: 28px;
+      letter-spacing: 2px;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,.1));
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 18px;
+      min-height: 48px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .ctrl-btn:active { transform: translateY(2px); }
+    .ctrl-btn.listen {
+      background: linear-gradient(180deg, #ffe98a, #ffd24d);
+      color: #6b4300;
+      box-shadow: 0 5px 0 #d9aa26;
+    }
+    .ctrl-btn.next {
+      background: #7b6cff;
+      color: #fff;
+      box-shadow: 0 5px 0 #5c50c9;
+    }
+
+    .confetti {
+      position: fixed;
+      pointer-events: none;
+      z-index: 20;
+      font-size: 28px;
+      animation: floatUp 1.2s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translate(0,0) scale(.7); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translate(var(--dx), -140px) scale(1.25); opacity: 0; }
+    }
+
+    @media (max-width: 390px) {
+      .app { padding: 10px 10px 14px; gap: 8px; }
+      .back { padding: 7px 10px; font-size: 13.5px; }
+      .pill { padding: 6px 9px; font-size: 13px; }
+      .group-btn { padding: 6px 10px; font-size: 13px; min-height: 36px; }
+      .card { padding: 12px 10px 10px; border-radius: 22px; }
+      .answers { gap: 10px; }
+      .answer { min-height: 94px; border-radius: 20px; padding: 12px 6px; }
+      .hero { gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <a class="back" href="../" aria-label="Quay về Game Box">← Game Box</a>
+      <div class="topbar-right">
+        <div class="pill" aria-live="polite">⭐ Điểm: <b id="score">0</b></div>
+        <div class="pill best" aria-live="polite">🏆 Kỷ lục: <b id="best">0</b></div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="false">🔊</button>
+      </div>
+    </div>
+
+    <div class="title-wrap">
+      <h1 class="title">Bé Học Chữ ABC</h1>
+      <p class="subtitle">Nghe phát âm và chọn đúng chữ cái nhé!</p>
+    </div>
+
+    <div class="groups" id="groups" aria-label="Chọn nhóm chữ cái">
+      <button class="group-btn active" type="button" data-group="ag">A–G</button>
+      <button class="group-btn" type="button" data-group="hn">H–N</button>
+      <button class="group-btn" type="button" data-group="ou">O–U</button>
+      <button class="group-btn" type="button" data-group="vz">V–Z</button>
+      <button class="group-btn" type="button" data-group="all">Tất cả A–Z</button>
+    </div>
+
+    <main class="main">
+      <section class="card" aria-labelledby="prompt">
+        <p class="prompt" id="prompt">Bé chọn chữ <span class="target-letter" id="promptLetter">A</span></p>
+        <div class="hero">
+          <div class="big-letter" id="bigLetter">A</div>
+          <div class="hero-emoji">
+            <div class="emoji" id="heroEmoji">🍎</div>
+            <div class="word-box">
+              <div class="word-en" id="heroWordEn"><span class="lead">A</span>pple</div>
+              <div class="word-vi" id="heroWordVi">Quả táo</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="message" id="message" aria-live="polite">Bé thử chọn nhé! 🌈</div>
+
+      <section class="answers" id="answers" aria-label="Các chữ để chọn"></section>
+    </main>
+
+    <div class="footer">
+      <div class="stars" id="stars" aria-label="Sao thưởng"></div>
+      <div class="controls">
+        <button class="ctrl-btn listen" id="repeatBtn" type="button">🔊 Nghe lại</button>
+        <button class="ctrl-btn next" id="nextBtn" type="button">Chữ khác 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var ALL_LETTERS = [
+        { ch: 'A', emoji: '🍎', en: 'Apple',     vi: 'Quả táo',      group: 'ag' },
+        { ch: 'B', emoji: '🐝', en: 'Bee',       vi: 'Con ong',      group: 'ag' },
+        { ch: 'C', emoji: '🐱', en: 'Cat',       vi: 'Con mèo',      group: 'ag' },
+        { ch: 'D', emoji: '🐶', en: 'Dog',       vi: 'Con chó',      group: 'ag' },
+        { ch: 'E', emoji: '🐘', en: 'Elephant',  vi: 'Con voi',      group: 'ag' },
+        { ch: 'F', emoji: '🐸', en: 'Frog',      vi: 'Con ếch',      group: 'ag' },
+        { ch: 'G', emoji: '🦒', en: 'Giraffe',   vi: 'Hươu cao cổ',  group: 'ag' },
+        { ch: 'H', emoji: '🏠', en: 'House',     vi: 'Ngôi nhà',     group: 'hn' },
+        { ch: 'I', emoji: '🍦', en: 'Ice cream', vi: 'Que kem',      group: 'hn' },
+        { ch: 'J', emoji: '🧥', en: 'Jacket',    vi: 'Áo khoác',     group: 'hn' },
+        { ch: 'K', emoji: '🔑', en: 'Key',       vi: 'Chìa khóa',    group: 'hn' },
+        { ch: 'L', emoji: '🦁', en: 'Lion',      vi: 'Sư tử',        group: 'hn' },
+        { ch: 'M', emoji: '🐵', en: 'Monkey',    vi: 'Con khỉ',      group: 'hn' },
+        { ch: 'N', emoji: '🍜', en: 'Noodles',   vi: 'Bát mì',       group: 'hn' },
+        { ch: 'O', emoji: '🍊', en: 'Orange',    vi: 'Quả cam',      group: 'ou' },
+        { ch: 'P', emoji: '🐼', en: 'Panda',     vi: 'Gấu trúc',     group: 'ou' },
+        { ch: 'Q', emoji: '👸', en: 'Queen',     vi: 'Nữ hoàng',     group: 'ou' },
+        { ch: 'R', emoji: '🐰', en: 'Rabbit',    vi: 'Con thỏ',      group: 'ou' },
+        { ch: 'S', emoji: '☀️', en: 'Sun',       vi: 'Mặt trời',     group: 'ou' },
+        { ch: 'T', emoji: '🐯', en: 'Tiger',     vi: 'Con hổ',       group: 'ou' },
+        { ch: 'U', emoji: '☂️', en: 'Umbrella',  vi: 'Chiếc ô',      group: 'ou' },
+        { ch: 'V', emoji: '🎻', en: 'Violin',    vi: 'Đàn vĩ cầm',   group: 'vz' },
+        { ch: 'W', emoji: '🐳', en: 'Whale',     vi: 'Cá voi',       group: 'vz' },
+        { ch: 'X', emoji: '🎄', en: 'Xmas tree', vi: 'Cây thông',    group: 'vz' },
+        { ch: 'Y', emoji: '💛', en: 'Yellow',    vi: 'Màu vàng',     group: 'vz' },
+        { ch: 'Z', emoji: '🦓', en: 'Zebra',     vi: 'Ngựa vằn',     group: 'vz' }
+      ];
+
+      var PRAISES = [
+        'Giỏi lắm! Bé chọn đúng rồi! 🌟',
+        'Tuyệt quá! Bé nhớ chữ rất nhanh! 🎉',
+        'Đúng rồi! Bé thông minh ghê! ⭐',
+        'Hoan hô bé! Bé làm tốt lắm! 🥳',
+        'Xuất sắc! Bé giỏi quá đi! 💖'
+      ];
+      var GENTLE = [
+        'Chưa đúng rồi, bé thử lại nhé! 💪',
+        'Gần đúng rồi, mình chọn lại nha! 🌼',
+        'Không sao, bé thử lần nữa nhé! 😊'
+      ];
+
+      var STORAGE_KEY = 'abc-vui-best-v1';
+      var MUTE_KEY = 'star-catch-muted-v1';
+
+      var score = 0;
+      var best = 0;
+      var muted = false;
+      var currentGroup = 'ag';
+      var current = null;
+      var lastCh = '';
+      var locked = false;
+      var starsCount = 0;
+      var audioCtx = null;
+      var roundId = 0;
+      var speakId = 0;
+      var nextRoundTimer = null;
+      var hasUserGesture = false;
+
+      var scoreEl = document.getElementById('score');
+      var bestEl = document.getElementById('best');
+      var promptLetterEl = document.getElementById('promptLetter');
+      var bigLetterEl = document.getElementById('bigLetter');
+      var heroEmojiEl = document.getElementById('heroEmoji');
+      var heroWordEnEl = document.getElementById('heroWordEn');
+      var heroWordViEl = document.getElementById('heroWordVi');
+      var messageEl = document.getElementById('message');
+      var answersEl = document.getElementById('answers');
+      var starsEl = document.getElementById('stars');
+      var nextBtn = document.getElementById('nextBtn');
+      var repeatBtn = document.getElementById('repeatBtn');
+      var muteBtn = document.getElementById('muteBtn');
+      var groupBtns = Array.from(document.querySelectorAll('.group-btn'));
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var n = parseInt(raw, 10);
+          if (!isNaN(n) && n > 0) best = n;
+          muted = localStorage.getItem(MUTE_KEY) === '1';
+        } catch (e) {
+          best = 0;
+          muted = false;
+        }
+        updateMuteUI();
+      }
+
+      function saveBest() {
+        try { localStorage.setItem(STORAGE_KEY, String(best)); } catch (e) {}
+      }
+
+      function saveMute() {
+        try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+      }
+
+      function updateMuteUI() {
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        muteBtn.classList.toggle('muted', muted);
+        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        muteBtn.setAttribute('aria-label', muted ? 'Đang tắt âm thanh, bấm để bật' : 'Đang bật âm thanh, bấm để tắt');
+      }
+
+      function stopSpeech() {
+        speakId += 1;
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      function findVoice(prefix) {
+        try {
+          if (!window.speechSynthesis || !window.speechSynthesis.getVoices) return null;
+          var voices = window.speechSynthesis.getVoices() || [];
+          var re = new RegExp('^' + prefix + '(-|_|$)', 'i');
+          return voices.find(function (v) { return re.test(v.lang || ''); }) || null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function speakLetterPrompt(item) {
+        if (muted || !item) return;
+        speakId += 1;
+        var mySpeak = speakId;
+        try {
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          var uVi = new SpeechSynthesisUtterance('Bé tìm chữ ' + item.ch + ' nhé!');
+          uVi.lang = 'vi-VN';
+          uVi.rate = 0.92;
+          var viVoice = findVoice('vi');
+          if (viVoice) uVi.voice = viVoice;
+
+          uVi.onend = function () {
+            if (muted || mySpeak !== speakId) return;
+            try {
+              var uEn = new SpeechSynthesisUtterance(item.ch + ', ' + item.en);
+              uEn.lang = 'en-US';
+              uEn.rate = 0.85;
+              var enVoice = findVoice('en');
+              if (enVoice) uEn.voice = enVoice;
+              window.speechSynthesis.speak(uEn);
+            } catch (e) {}
+          };
+
+          window.speechSynthesis.speak(uVi);
+        } catch (e) {}
+      }
+
+      function speakWordEn(item) {
+        if (muted || !item) return;
+        speakId += 1;
+        try {
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          window.speechSynthesis.cancel();
+          var uEn = new SpeechSynthesisUtterance(item.ch + ', ' + item.en);
+          uEn.lang = 'en-US';
+          uEn.rate = 0.85;
+          var enVoice = findVoice('en');
+          if (enVoice) uEn.voice = enVoice;
+          window.speechSynthesis.speak(uEn);
+        } catch (e) {}
+      }
+
+      function ensureAudio() {
+        if (muted) return null;
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function beep(kind) {
+        if (muted) return;
+        try {
+          var ctx = ensureAudio();
+          if (!ctx) return;
+          var now = ctx.currentTime;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          if (kind === 'tap') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } else if (kind === 'good') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.1);
+            osc.frequency.setValueAtTime(783.99, now + 0.2);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+            osc.start(now);
+            osc.stop(now + 0.35);
+
+            var osc2 = ctx.createOscillator();
+            var gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.frequency.setValueAtTime(1046.5, now + 0.18);
+            gain2.gain.setValueAtTime(0.0001, now + 0.18);
+            gain2.gain.exponentialRampToValueAtTime(0.12, now + 0.2);
+            gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+            osc2.start(now + 0.18);
+            osc2.stop(now + 0.37);
+          } else if (kind === 'bad') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          }
+        } catch (e) {}
+      }
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function getActivePool() {
+        if (currentGroup === 'all') return ALL_LETTERS;
+        return ALL_LETTERS.filter(function (item) { return item.group === currentGroup; });
+      }
+
+      function pickRound() {
+        var pool = getActivePool();
+        var candidates = pool.filter(function (item) { return item.ch !== lastCh; });
+        var target = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length ? candidates.length : pool.length))];
+        lastCh = target.ch;
+        var distractorPool = pool.filter(function (item) { return item.ch !== target.ch; });
+        var distractors = shuffle(distractorPool).slice(0, 3);
+        var options = shuffle([target].concat(distractors));
+        return { target: target, options: options };
+      }
+
+      function setMessage(text, kind) {
+        messageEl.textContent = text;
+        messageEl.className = 'message' + (kind ? ' ' + kind : '');
+        messageEl.classList.remove('pop');
+        void messageEl.offsetWidth;
+        messageEl.classList.add('pop');
+      }
+
+      function updateScore() {
+        scoreEl.textContent = String(score);
+        bestEl.textContent = String(best);
+      }
+
+      function renderStars() {
+        var maxShow = 10;
+        var shown = Math.min(starsCount, maxShow);
+        var text = '';
+        for (var i = 0; i < shown; i++) text += '⭐';
+        if (starsCount > maxShow) text += ' +' + (starsCount - maxShow);
+        starsEl.textContent = text;
+      }
+
+      function spawnConfetti(x, y) {
+        var icons = ['⭐', '✨', '🌈', '💛', '🎈'];
+        for (var i = 0; i < 6; i++) {
+          (function (idx) {
+            var el = document.createElement('div');
+            el.className = 'confetti';
+            el.textContent = icons[idx % icons.length];
+            el.style.left = (x + (Math.random() * 120 - 60)) + 'px';
+            el.style.top = (y + (Math.random() * 30 - 15)) + 'px';
+            el.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+            document.body.appendChild(el);
+            setTimeout(function () {
+              if (el.parentNode) el.parentNode.removeChild(el);
+            }, 1300);
+          })(i);
+        }
+      }
+
+      function renderRound(shouldSpeak) {
+        clearTimeout(nextRoundTimer);
+        nextRoundTimer = null;
+        roundId += 1;
+        var myRound = roundId;
+        locked = false;
+
+        current = pickRound();
+        var t = current.target;
+        promptLetterEl.textContent = t.ch;
+        bigLetterEl.textContent = t.ch;
+        heroEmojiEl.textContent = t.emoji;
+        heroWordEnEl.innerHTML = '<span class="lead">' + t.en.charAt(0) + '</span>' + t.en.slice(1);
+        heroWordViEl.textContent = t.vi;
+        setMessage('Bé chọn chữ ' + t.ch + ' nhé! 🌈', '');
+
+        answersEl.innerHTML = '';
+        current.options.forEach(function (item) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'answer';
+          btn.setAttribute('data-letter', item.ch);
+          btn.setAttribute('aria-label', 'Chữ ' + item.ch + ', ' + item.en);
+          btn.innerHTML =
+            '<span class="letter">' + item.ch + '</span>' +
+            '<span class="mini">' + item.emoji + '</span>';
+          btn.addEventListener('click', function (e) {
+            hasUserGesture = true;
+            handleAnswer(item, btn, e, myRound);
+          });
+          answersEl.appendChild(btn);
+        });
+
+        if (shouldSpeak || hasUserGesture) {
+          speakLetterPrompt(t);
+        }
+      }
+
+      function handleAnswer(item, btn, e, myRound) {
+        ensureAudio();
+        if (locked || myRound !== roundId) return;
+
+        if (item.ch === current.target.ch) {
+          locked = true;
+          beep('good');
+          btn.classList.add('correct');
+          score += 1;
+          starsCount += 1;
+          if (score > best) {
+            best = score;
+            saveBest();
+          }
+          updateScore();
+          renderStars();
+          var praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+          setMessage(praise, 'good');
+          speakWordEn(current.target);
+
+          var buttons = answersEl.querySelectorAll('.answer');
+          for (var i = 0; i < buttons.length; i++) {
+            buttons[i].disabled = true;
+            if (buttons[i].getAttribute('data-letter') === current.target.ch) {
+              buttons[i].classList.add('correct');
+            }
+          }
+
+          var rect = btn.getBoundingClientRect();
+          var x = (e && typeof e.clientX === 'number' && e.clientX > 0) ? e.clientX : (rect.left + rect.width / 2);
+          var y = (e && typeof e.clientY === 'number' && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
+          spawnConfetti(x, y);
+
+          clearTimeout(nextRoundTimer);
+          nextRoundTimer = setTimeout(function () {
+            if (myRound === roundId) {
+              renderRound(true);
+            }
+          }, 1600);
+        } else {
+          beep('bad');
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          var gentle = GENTLE[Math.floor(Math.random() * GENTLE.length)];
+          setMessage(gentle + ' (Bé tìm chữ ' + current.target.ch + ' nha)', 'bad');
+        }
+      }
+
+      groupBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          hasUserGesture = true;
+          ensureAudio();
+          beep('tap');
+          currentGroup = btn.getAttribute('data-group') || 'ag';
+          groupBtns.forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          renderRound(true);
+        });
+      });
+
+      nextBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        beep('tap');
+        renderRound(true);
+      });
+
+      repeatBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        ensureAudio();
+        beep('tap');
+        if (current) speakLetterPrompt(current.target);
+      });
+
+      muteBtn.addEventListener('click', function () {
+        hasUserGesture = true;
+        muted = !muted;
+        saveMute();
+        updateMuteUI();
+        if (muted) {
+          stopSpeech();
+        } else {
+          ensureAudio();
+          beep('tap');
+        }
+      });
+
+      document.addEventListener('pointerdown', function () {
+        hasUserGesture = true;
+        ensureAudio();
+      }, { once: true, passive: true });
+
+      loadState();
+      updateScore();
+      renderStars();
+      renderRound(false);
+    })();
+  </script>
+</body>
+</html>
