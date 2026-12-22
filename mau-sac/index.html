@@ -310,7 +310,7 @@
       .topic { font-size: 13px; padding: 7px 10px; min-height: 38px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <main class="app">
@@ -776,7 +776,7 @@
           celebrate();
           speak(praise);
           clearTimeout(nextRoundTimer);
-          nextRoundTimer = setTimeout(function () {
+          nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) newRound(true);
           }, 1350);
         } else {

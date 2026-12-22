@@ -364,7 +364,7 @@
       .option { min-height: 180px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <div class="app">
@@ -692,7 +692,7 @@
           nextBtn.classList.remove('hidden');
           nextBtn.disabled = false;
           clearTimeout(nextTimer);
-          nextTimer = setTimeout(function () {
+          nextTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               renderQuestion(true);
             }

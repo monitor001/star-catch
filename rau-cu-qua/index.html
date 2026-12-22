@@ -334,7 +334,7 @@
       .option { min-height: 180px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <div class="app">
@@ -676,7 +676,7 @@
           allButtons.forEach(function (btn) { btn.disabled = true; });
 
           clearTimeout(nextTimer);
-          nextTimer = setTimeout(function () {
+          nextTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (token === questionToken) {
               buildQuestion(true);
             }

@@ -232,7 +232,7 @@
       .clock { width: min(215px, 62vw); margin: 4px auto 8px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <div class="wrap">
@@ -520,7 +520,7 @@
     scoreEl.textContent = String(score);
     levelEl.textContent = String(level);
     clearTimeout(nextTimer);
-    nextTimer = setTimeout(() => {
+    nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
       if (myRound === roundId) {
         render(true);
       }

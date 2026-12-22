@@ -381,7 +381,7 @@
       }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <div class="app">
@@ -832,7 +832,7 @@
           }
 
           clearTimeout(nextRoundTimer);
-          nextRoundTimer = setTimeout(function () {
+          nextRoundTimer = (window.__starCatchAfterSpeech || setTimeout)(function () {
             if (myRound === roundId) {
               startRound(target ? target.id : null, true, 'Bé chọn hình tiếp theo nhé! 🌼');
             }

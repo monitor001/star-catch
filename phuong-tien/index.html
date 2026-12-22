@@ -277,7 +277,7 @@
       .pill { flex: 1; justify-content: center; font-size: 14px; padding: 8px 10px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <main class="app">
@@ -608,7 +608,7 @@
           const all = board.querySelectorAll('.choice');
           all.forEach(b => { b.disabled = true; });
           clearTimeout(nextTimer);
-          nextTimer = setTimeout(() => {
+          nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
             if (myRound === roundId) {
               renderQuestion(true);
             }

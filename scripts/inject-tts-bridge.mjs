@@ -10,8 +10,9 @@ const games = [
   'so-sanh-nho', 'to-nho', 'trai-cay',
 ];
 
-const tag = '  <script src="../shared/tts-bridge.js?v=2"></script>';
+const tag = '  <script src="../shared/tts-bridge.js?v=3"></script>';
 let ok = 0;
+let timerPatched = 0;
 
 for (const g of games) {
   const fp = path.join(root, g, 'index.html');
@@ -21,8 +22,11 @@ for (const g of games) {
   } else {
     html = html.replace(/<\/head>/i, `${tag}\n</head>`);
   }
+  const before = html;
+  html = html.replace(/\b(nextRoundTimer|nextTimer|roundTimer)\s*=\s*setTimeout\s*\(/g, '$1 = (window.__starCatchAfterSpeech || setTimeout)(');
+  if (html !== before) timerPatched += 1;
   fs.writeFileSync(fp, html, 'utf8');
-  if (fs.readFileSync(fp, 'utf8').includes('shared/tts-bridge.js?v=2')) ok += 1;
+  if (fs.readFileSync(fp, 'utf8').includes('shared/tts-bridge.js?v=3')) ok += 1;
 }
-console.log(`Injected tts-bridge.js?v=2 into ${ok}/${games.length} educational games.`);
+console.log(`Updated tts-bridge.js?v=3 in ${ok}/${games.length} games, speech-aware timers patched in ${timerPatched}/${games.length} games.`);
 if (ok !== games.length) process.exit(1);

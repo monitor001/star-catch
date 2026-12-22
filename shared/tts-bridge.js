@@ -12,6 +12,48 @@
   var manifestLoaded = false;
   var currentAudio = null;
   var playToken = 0;
+  var isSpeakingNow = false;
+  var speechWaiters = [];
+
+  function notifySpeechDone() {
+    isSpeakingNow = false;
+    var list = speechWaiters.splice(0);
+    for (var i = 0; i < list.length; i += 1) {
+      try { list[i](); } catch (e) {}
+    }
+  }
+
+  // Hẹn giờ chuyển câu thông minh: chờ đọc xong hoàn toàn câu khen/kết + nghỉ 450ms mới chuyển màn
+  window.__starCatchAfterSpeech = function (fn, minDelayMs) {
+    var delay = typeof minDelayMs === 'number' ? minDelayMs : 1500;
+    var done = false;
+    var innerTimer = null;
+    var maxSafetyTimer = null;
+
+    function runOnce() {
+      if (done) return;
+      done = true;
+      if (maxSafetyTimer) clearTimeout(maxSafetyTimer);
+      try { fn(); } catch (e) {}
+    }
+
+    // Giới hạn an toàn tối đa 6.5s để game không bao giờ bị treo
+    maxSafetyTimer = setTimeout(runOnce, Math.max(delay + 1500, 6500));
+
+    var outerTimer = setTimeout(function () {
+      if (done) return;
+      if (!isSpeakingNow) {
+        runOnce();
+        return;
+      }
+      speechWaiters.push(function () {
+        if (done) return;
+        innerTimer = setTimeout(runOnce, 450);
+      });
+    }, delay);
+
+    return outerTimer;
+  };
 
   var emojiRe;
   try {
@@ -79,6 +121,7 @@
 
   function stopAllAudio() {
     playToken += 1;
+    isSpeakingNow = false;
     if (currentAudio) {
       try {
         currentAudio.onended = null;
@@ -119,6 +162,7 @@
       var capTts = getCapacitorTTS();
       if (capTts && typeof capTts.speak === 'function') {
         try {
+          isSpeakingNow = true;
           if (typeof utterance.onstart === 'function') utterance.onstart();
           capTts.speak({
             text: text,
@@ -126,17 +170,42 @@
             rate: utterance.rate || 0.92,
             pitch: utterance.pitch || 1.0,
           }).then(function () {
-            if (myToken === playToken && typeof utterance.onend === 'function') utterance.onend();
+            if (myToken === playToken) {
+              notifySpeechDone();
+              if (typeof utterance.onend === 'function') utterance.onend();
+            }
           }).catch(function () {
-            if (myToken === playToken && origSpeak) {
-              try { origSpeak(utterance); } catch (e) {}
+            if (myToken === playToken) {
+              isSpeakingNow = false;
+              if (origSpeak) {
+                try { origSpeak(utterance); } catch (e) {}
+              } else {
+                notifySpeechDone();
+              }
             }
           });
           return;
         } catch (e) {}
       }
       if (origSpeak) {
-        try { origSpeak(utterance); } catch (e) {}
+        try {
+          isSpeakingNow = true;
+          var prevOnEnd = utterance.onend;
+          var prevOnErr = utterance.onerror;
+          utterance.onend = function (ev) {
+            if (myToken === playToken) notifySpeechDone();
+            if (typeof prevOnEnd === 'function') prevOnEnd.call(utterance, ev);
+          };
+          utterance.onerror = function (ev) {
+            if (myToken === playToken) notifySpeechDone();
+            if (typeof prevOnErr === 'function') prevOnErr.call(utterance, ev);
+          };
+          origSpeak(utterance);
+        } catch (e) {
+          notifySpeechDone();
+        }
+      } else {
+        notifySpeechDone();
       }
     }
 
@@ -145,6 +214,7 @@
       if (isVi) {
         var key = manifest[normalizeKey(text)];
         if (key) {
+          isSpeakingNow = true;
           var el = new Audio('../shared/audio/' + key + '.mp3');
           currentAudio = el;
           el.onplay = function () {
@@ -152,7 +222,10 @@
           };
           el.onended = function () {
             if (currentAudio === el) currentAudio = null;
-            if (myToken === playToken && typeof utterance.onend === 'function') utterance.onend();
+            if (myToken === playToken) {
+              notifySpeechDone();
+              if (typeof utterance.onend === 'function') utterance.onend();
+            }
           };
           el.onerror = function () {
             el.onerror = null;
@@ -171,6 +244,7 @@
     }
 
     if (isVi && !manifestLoaded) {
+      isSpeakingNow = true;
       waitForManifest(450).then(dispatch);
     } else {
       dispatch();

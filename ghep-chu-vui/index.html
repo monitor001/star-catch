@@ -174,7 +174,7 @@
       .emoji { font-size: 58px; }
     }
   </style>
-  <script src="../shared/tts-bridge.js?v=2"></script>
+  <script src="../shared/tts-bridge.js?v=3"></script>
 </head>
 <body>
   <div class="wrap">
@@ -481,14 +481,14 @@
       speak(`Đúng rồi! Đây là ${current.read}! Bé giỏi quá!`);
 
       clearTimers();
-      nextTimer = setTimeout(() => {
+      nextTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
         if (myToken !== wordToken) return;
         idx += 1;
         if (idx >= pool.length) {
           msgEl.textContent = `Hoàn thành! Bé được ${score} điểm 🎉`;
           sfx.win();
           speak(`Hoàn thành rồi! Bé được ${score} điểm! Bé giỏi quá!`);
-          roundTimer = setTimeout(() => {
+          roundTimer = (window.__starCatchAfterSpeech || setTimeout)(() => {
             if (myToken === wordToken) {
               startRound(true);
             }
