@@ -4,6 +4,7 @@
   <script id="sieu-app-audio-rate-sync">(function(){var K='sieu-app-audio-rate',S='sieu-app-hoc-tap-settings-v1';function getRate(){try{var r=Number(localStorage.getItem(K));if(r>=0.5&&r<=1.8)return r;var o=JSON.parse(localStorage.getItem(S)||'null');var r2=Number(o&&o.audioRate);if(r2>=0.5&&r2<=1.8)return r2;}catch(e){}return 1;}var cur=getRate();window.__sieuAppAudioRate=cur;function skipUrl(u){return /instruments\/|\/beat\/|\/sfx\/|lullaby|music-box/i.test(String(u||''));}var OP=window.HTMLMediaElement&&HTMLMediaElement.prototype.play;if(OP){HTMLMediaElement.prototype.play=function(){try{var src=this.currentSrc||this.src||'';if(!skipUrl(src)){var r=getRate();if('preservesPitch'in this)this.preservesPitch=true;this.defaultPlaybackRate=r;this.playbackRate=r;}}catch(e){}return OP.apply(this,arguments);};}if(window.SpeechSynthesis&&SpeechSynthesis.prototype.speak){var OS=SpeechSynthesis.prototype.speak;SpeechSynthesis.prototype.speak=function(u){try{if(u&&typeof u==='object'){u.rate=getRate();}}catch(e){}return OS.apply(this,arguments);};}window.addEventListener('message',function(ev){if(ev&&ev.data&&ev.data.type==='sieu-app-audio-rate'){var r=Number(ev.data.rate);if(r>=0.5&&r<=1.8){cur=r;window.__sieuAppAudioRate=r;try{localStorage.setItem(K,String(r));}catch(e){}}}});window.addEventListener('storage',function(ev){if(!ev||ev.key===K||ev.key===S){cur=getRate();window.__sieuAppAudioRate=cur;}});})();</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
   <title>Game Box - Vui Nhộn</title>
   <style>
     :root{--bg1:#0f1028;--bg2:#24124a;--card:#ffffff12;--card2:#ffffff1f;--text:#f7f7ff;--muted:#cfd2ff;--accent:#ffd76a;--accent2:#7df9ff}
@@ -62,6 +63,39 @@
       .grid{grid-template-columns:1fr;gap:12px}
       .card{min-height:0;padding:16px}
     }
+
+    /* ===== Tối ưu không gian trình bày (2026-12) ===== */
+    /* Vùng chạm lớn hơn cho tìm kiếm/lọc; bộ lọc một hàng cuộn ngang để lưới game lên sớm. */
+    .searchInput{min-height:44px;font-size:16px;padding-right:52px}
+    .clearBtn{width:44px;height:44px;font-size:18px;right:2px}
+    .filters{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+    .filters::-webkit-scrollbar{display:none}
+    .filterBtn{min-height:44px;padding:10px 14px;font-size:14px;flex:0 0 auto;white-space:nowrap}
+    /* Trong iframe của Siêu App: bỏ hero/brand trùng với thanh tiêu đề hub, bỏ footer quảng bá. */
+    html.is-embedded .hero,
+    html.is-embedded .footer{display:none}
+    html.is-embedded .wrap{padding-top:10px}
+    @media (max-width:560px){
+      .wrap{padding:10px 10px 24px}
+      .hero{padding:12px 12px;margin-bottom:10px;border-radius:20px}
+      .badge{display:none}
+      h1{font-size:26px}
+      .sub{display:none}
+      .toolbar{padding:8px;gap:8px;margin-bottom:8px;border-radius:16px}
+      .filterBar{position:relative;flex-wrap:nowrap;gap:6px}
+      .filters{flex:1 1 auto;min-width:0}
+      /* Bộ đếm vẫn đọc được bằng trình đọc màn hình (aria-live) nhưng không chiếm hàng trên di động. */
+      .countInfo{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      .sectionTitle{margin:10px 2px 6px;font-size:16px}
+      .grid{grid-template-columns:1fr;gap:10px;margin-top:8px}
+      /* Thẻ game dạng hàng ngang gọn: xem được nhiều game hơn trong nửa trên màn hình. */
+      .card{display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:start;padding:12px 14px;min-height:0;border-radius:18px}
+      .card .icon{width:56px;height:56px;font-size:30px;border-radius:14px;margin:0;grid-row:1 / span 3}
+      .card .name{font-size:18px;margin:0;grid-column:2}
+      .card .desc{font-size:13px;line-height:1.5;margin:2px 0 0;grid-column:2}
+      .card .meta{margin-top:8px;grid-column:2}
+      .card .glow{width:90px;height:90px;right:-20px;top:-20px}
+    }
   </style>
 </head>
 <body>
@@ -85,7 +119,7 @@
           <button class="filterBtn" type="button" data-filter="kids" aria-pressed="false">🐣 Bé 3-5 tuổi (<span data-count="kids">11</span>)</button>
           <button class="filterBtn" type="button" data-filter="primary" aria-pressed="false">🎓 Tiểu học 5-8 tuổi (<span data-count="primary">3</span>)</button>
         </div>
-        <div class="countInfo" id="countInfo">Đang hiện 22 trò chơi</div>
+        <div class="countInfo" id="countInfo" aria-live="polite">Đang hiện 22 trò chơi</div>
       </div>
     </div>
 
