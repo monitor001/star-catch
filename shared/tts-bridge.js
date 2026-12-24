@@ -1,4 +1,4 @@
-// Cầu nối TTS dùng chung cho 14 trò học tập trong Góc Game Vui (Star Catch):
+// Cầu nối TTS dùng chung cho các trò học tập trong Góc Game Vui (Star Catch):
 // 1. Ưu tiên phát file MP3 VieNeu-TTS offline (../shared/audio/<key>.mp3) theo tts-manifest.json
 // 2. Chờ manifestPromise tải xong (timeout 450ms) để không bỏ lỡ câu đầu tiên khi vừa mở game
 // 3. Nếu câu động chưa có file MP3 & chạy trong Android APK -> tự gọi Capacitor TextToSpeech native

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script src="../shared/audio-rate-sync.js?v=1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thí Nghiệm Tại Nhà</title>
+  <link rel="stylesheet" href="../shared/learning-quiz.css?v=1" />
+  <script src="../shared/tts-bridge.js?v=4"></script>
+  <script src="../shared/compact.js?v=20261224"></script>
+</head>
+<body style="--g1:#7df9c4;--g2:#0f766e;--ink:#083344;">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>🔬 Thí Nghiệm Tại Nhà</h1>
+    <p class="sub">Dự đoán – quan sát – kết luận với 12 thí nghiệm an toàn cho bé 6–11 tuổi.</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+    </div>
+    <div class="card">
+      <div class="qbox">
+        <div class="label" id="qLabel">Bé hãy dự đoán nhé!</div>
+        <div class="question" id="question">Vật nào sẽ nổi?</div>
+        <div class="visual" id="visual" hidden></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Chọn đáp án đúng nhé!</div>
+      <div class="explain" id="explain" hidden></div>
+      <div class="home-box" id="homeBox" hidden>
+        <strong>🏠 Làm thử ở nhà</strong>
+        <span id="homeText"></span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn-main" id="nextBtn" type="button">Thí nghiệm khác ➡️</button>
+    </div>
+    <div class="note">Chỉ làm thí nghiệm khi có ba mẹ hoặc người lớn ở cùng. Không ăn, uống vật thí nghiệm; rửa tay sau khi làm.</div>
+  </div>
+
+  <script>
+    window.LEARNING_QUIZ = (() => {
+      const V = (emoji) => `<div class="big">${emoji}</div>`;
+      const Q = (label, prompt, ans, wrong, explain, visual, home) => ({ label, prompt, ans, wrong, explain, visual, home });
+
+      const EXPERIMENTS = [
+        Q('🔬 Dự đoán', 'Thả một chiếc lá và một viên đá nhỏ vào bát nước. Vật nào sẽ nổi?', 'Chiếc lá', ['Viên đá', 'Cả hai cùng chìm', 'Không vật nào nổi'], 'Lá nhẹ và giữ nhiều không khí nên nổi; viên đá đặc và nặng hơn nước nên chìm.', V('🍃'), 'Nhờ ba mẹ lấy bát nước, thả một chiếc lá và một viên đá nhỏ. Quan sát vật nào nổi, vật nào chìm và kể lại.'),
+        Q('🌱 Dự đoán', 'Cây xanh cần gì để lớn lên?', 'Ánh sáng, nước và không khí', ['Chỉ có kẹo ngọt', 'Chỉ có bóng tối', 'Chỉ có gió'], 'Cây cần ánh sáng, nước và không khí để tạo thức ăn và lớn lên.', V('🌱'), 'Đặt hai chậu cây nhỏ: một cạnh cửa sổ, một trong góc tối. Tưới nước đều trong 5 ngày và so sánh.'),
+        Q('💧 Dự đoán', 'Nước trong cốc để ngoài nắng vài giờ. Điều gì xảy ra?', 'Nước bốc hơi vào không khí', ['Nước biến mất hoàn toàn', 'Nước đổi thành đá', 'Nước chảy xuống bàn'], 'Nắng làm nước bay hơi thành hơi nước trôi trong không khí.', V('💧'), 'Đánh dấu mực nước ở hai cốc. Để một cốc ngoài nắng, một cốc trong bóng mát. So sánh sau 2 giờ.'),
+        Q('🔦 Dự đoán', 'Bóng của một món đồ chơi thay đổi thế nào khi đưa nó lại gần đèn?', 'Bóng to hơn', ['Bóng nhỏ hơn', 'Bóng không đổi', 'Bóng biến mất'], 'Vật càng gần nguồn sáng thì bóng càng lớn.', V('🔦'), 'Dùng đèn pin chiếu vào một con thú đồ chơi. Đưa thú lại gần rồi ra xa đèn, quan sát bóng trên tường.'),
+        Q('🧲 Dự đoán', 'Nam châm hút được vật nào?', 'Cái kẹp giấy bằng sắt', ['Bút chì gỗ', 'Quả bóng nhựa', 'Tờ giấy'], 'Nam châm hút các vật bằng sắt, thép; không hút gỗ, nhựa hay giấy.', V('🧲'), 'Thử nam châm với kẹp giấy, nút áo, bút chì và mẩu giấy. Không đưa nam châm nhỏ vào miệng.'),
+        Q('🫘 Dự đoán', 'Gieo hạt đậu vào đất ẩm, để nơi có nắng và tưới nước mỗi ngày. Sau vài ngày điều gì xảy ra?', 'Hạt nảy mầm', ['Hạt biến thành đá', 'Hạt cháy', 'Không có gì xảy ra'], 'Hạt cần nước, không khí và hơi ấm để nảy mầm.', V('🫘'), 'Gieo 3 hạt đậu vào chậu đất ẩm, để cạnh cửa sổ. Tưới ẩm mỗi ngày và quan sát trong 5 ngày.'),
+        Q('🥛 Dự đoán', 'Một cốc nước lạnh để ngoài không khí ấm. Hiện tượng gì xuất hiện?', 'Có giọt nước bám bên ngoài', ['Cốc tự nóng lên', 'Nước biến mất', 'Cốc đổi màu'], 'Hơi nước trong không khí gặp cốc lạnh ngưng tụ thành giọt nước.', V('🥛'), 'Lấy cốc nước lạnh, lau khô bên ngoài rồi để 3 phút. Quan sát các giọt nước mới bám ở mặt ngoài.'),
+        Q('🥚 Dự đoán', 'Vì sao quả trứng có thể nổi trong cốc nước muối?', 'Nước muối đặc hơn nên nâng trứng', ['Trứng nhẹ hơn không khí', 'Muối hút trứng lên', 'Trứng bị nóng'], 'Nước muối đặc hơn nước thường nên tạo lực nâng lớn hơn, giúp trứng nổi.', V('🥚'), 'Hòa 2 thìa muối vào cốc nước ấm rồi thả trứng. Thêm muối từng ít nếu trứng chưa nổi.'),
+        Q('🎈 Dự đoán', 'Cọ quả bóng bay vào tóc rồi đưa lại gần các mẩu giấy nhỏ. Điều gì xảy ra?', 'Giấy vụn bị hút', ['Giấy vụn cháy', 'Giấy vụn bay đi', 'Không có gì xảy ra'], 'Cọ xát làm bóng bay nhiễm điện, hút các mẩu giấy nhẹ.', V('🎈'), 'Cọ quả bóng bay vào tóc hoặc áo len, đưa lại gần các mẩu giấy nhỏ và quan sát.'),
+        Q('🥁 Dự đoán', 'Gõ nhẹ vào cốc có ít nước và cốc có nhiều nước. Cốc nào phát âm cao hơn?', 'Cốc ít nước', ['Cốc nhiều nước', 'Cả hai giống nhau', 'Không nghe được'], 'Cốc ít nước rung nhanh hơn nên âm thanh cao hơn.', V('🥁'), 'Đổ nước khác nhau vào hai cốc thủy tinh. Gõ nhẹ bằng thìa và nghe xem cốc nào cao hơn.'),
+        Q('⚡ Dự đoán', 'Cọ một thước nhựa vào tóc rồi đưa lại gần dòng nước chảy rất nhỏ. Dòng nước thế nào?', 'Bị lệch về phía thước', ['Chảy mạnh hơn', 'Đổi màu', 'Dừng lại'], 'Thước nhựa nhiễm điện hút dòng nước nên dòng nước bị lệch.', V('⚡'), 'Mở vòi nước thật nhỏ. Cọ thước nhựa vào tóc rồi đưa lại gần dòng nước, quan sát. Làm cùng người lớn.'),
+        Q('🌬️ Dự đoán', 'Không khí có ở đâu?', 'Ở mọi nơi quanh ta', ['Chỉ trong bóng bay', 'Chỉ ngoài trời', 'Chỉ trong chai'], 'Không khí bao quanh ta, có trong phòng, trong đất và trong nước.', V('🌬️'), 'Bóp nhẹ một chai nhựa rỗng đã đậy nắp để cảm nhận không khí, rồi mở nắp xem điều gì xảy ra.'),
+      ];
+
+      function makeQuestion(level, state) {
+        let q = null;
+        for (let i = 0; i < 12; i += 1) {
+          q = EXPERIMENTS[Math.floor(Math.random() * EXPERIMENTS.length)];
+          if (q.prompt !== state.lastPrompt) break;
+        }
+        return { ...q, key: q.prompt, options: [q.ans, ...q.wrong], speech: q.prompt };
+      }
+
+      return {
+        title: 'Thí Nghiệm Tại Nhà',
+        bestKey: 'thi-nghiem-best-v1',
+        levels: 1,
+        perLevel: 99,
+        makeQuestion,
+      };
+    })();
+  </script>
+  <script src="../shared/learning-quiz.js?v=1"></script>
+</body>
+</html>

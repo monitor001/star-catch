@@ -5,7 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
-  <title>Game Box - Vui Nhộn</title>
+  <title>Góc Game Vui – 26 trò chơi học và chơi</title>
+  <meta name="description" content="26 mini-game học và chơi cho bé 3–11 tuổi: chữ cái, đếm số, phép tính, đo lường, quy luật, tiền và thí nghiệm tại nhà." />
   <style>
     :root{--bg1:#0f1028;--bg2:#24124a;--card:#ffffff12;--card2:#ffffff1f;--text:#f7f7ff;--muted:#cfd2ff;--accent:#ffd76a;--accent2:#7df9ff}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -102,24 +103,24 @@
   <div class="stars"></div>
   <div class="wrap">
     <div class="hero">
-      <div class="badge">GAME BOX MINI</div>
+      <div class="badge">GAME BOX MINI · 26 TRÒ</div>
       <h1>Góc Game Vui</h1>
-      <p class="sub">Chọn một trò chơi để giải trí và học tập nhẹ nhàng. Tất cả chạy trực tiếp trên trình duyệt, chơi tốt trên cả điện thoại và máy tính.</p>
+      <p class="sub">Chọn một trò chơi để giải trí và học tập nhẹ nhàng. Có cả bộ <strong>Toán &amp; Khám phá</strong> cho bé 6–11 tuổi: đo lường, quy luật, tiền và thí nghiệm tại nhà.</p>
     </div>
 
     <div class="toolbar" role="region" aria-label="Tìm kiếm và lọc trò chơi">
       <div class="searchRow">
-        <input class="searchInput" id="searchInput" type="search" placeholder="Tìm nhanh trò chơi... (ví dụ: bắt sao, màu sắc, 2048, đồng hồ)" aria-label="Tìm kiếm trò chơi" autocomplete="off" />
+        <input class="searchInput" id="searchInput" type="search" placeholder="Tìm nhanh trò chơi... (bắt sao, màu sắc, 2048, đo lường, quy luật, tiền, thí nghiệm)" aria-label="Tìm kiếm trò chơi" autocomplete="off" />
         <button class="clearBtn" id="clearSearch" type="button" aria-label="Xóa từ khóa">✕</button>
       </div>
       <div class="filterBar">
         <div class="filters" role="tablist" aria-label="Lọc theo nhóm trò chơi">
-          <button class="filterBtn active" type="button" data-filter="all" aria-pressed="true">Tất cả (<span data-count="all">22</span>)</button>
+          <button class="filterBtn active" type="button" data-filter="all" aria-pressed="true">Tất cả (<span data-count="all">26</span>)</button>
           <button class="filterBtn" type="button" data-filter="fun" aria-pressed="false">🎮 Vui nhộn (<span data-count="fun">8</span>)</button>
           <button class="filterBtn" type="button" data-filter="kids" aria-pressed="false">🐣 Bé 3-5 tuổi (<span data-count="kids">11</span>)</button>
-          <button class="filterBtn" type="button" data-filter="primary" aria-pressed="false">🎓 Tiểu học 5-8 tuổi (<span data-count="primary">3</span>)</button>
+          <button class="filterBtn" type="button" data-filter="primary" aria-pressed="false">🎓 Tiểu học 5-11 tuổi (<span data-count="primary">7</span>)</button>
         </div>
-        <div class="countInfo" id="countInfo" aria-live="polite">Đang hiện 22 trò chơi</div>
+        <div class="countInfo" id="countInfo" aria-live="polite">Đang hiện 26 trò chơi</div>
       </div>
     </div>
 
@@ -155,11 +156,15 @@
     </section>
 
     <section class="groupSection" data-group="primary">
-      <div class="sectionTitle"><span>🎓 Luyện trí tuệ (5–8 tuổi)</span><span class="sectionCount" data-sec-count="primary">3 trò chơi</span></div>
+      <div class="sectionTitle"><span>🎓 Luyện trí tuệ &amp; Khám phá (5–11 tuổi)</span><span class="sectionCount" data-sec-count="primary">7 trò chơi</span></div>
       <div class="grid">
         <a class="card" data-group="primary" href="./phep-tinh-nhanh/"><div class="glow"></div><div class="icon">🧮</div><h2 class="name">Phép Tính Nhanh</h2><p class="desc">Bé chọn đáp án đúng cho phép cộng, trừ, nhân để ghi điểm và lên cấp.</p><div class="meta"><span class="tag primary">Toán</span><span class="play">Chơi</span></div></a>
         <a class="card" data-group="primary" href="./ghep-chu-vui/"><div class="glow"></div><div class="icon">🧩</div><h2 class="name">Ghép Chữ Vui</h2><p class="desc">Nhìn hình gợi ý và ghép chữ cái thành từ tiếng Việt có dấu chuẩn.</p><div class="meta"><span class="tag primary">Ghép chữ</span><span class="play">Chơi</span></div></a>
         <a class="card" data-group="primary" href="./gio-nao-roi/"><div class="glow"></div><div class="icon">🕒</div><h2 class="name">Giờ Nào Rồi?</h2><p class="desc">Nhìn đồng hồ kim và chọn giờ đúng, luyện kỹ năng xem giờ.</p><div class="meta"><span class="tag primary">Xem giờ</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./do-luong/"><div class="glow"></div><div class="icon">📏</div><h2 class="name">Đo Lường Vui</h2><p class="desc">Đọc và tính với cm, m, kg, g, ml, l và giờ: đổi đơn vị, so sánh, tính chiều dài, khối lượng, dung tích.</p><div class="meta"><span class="tag primary">Đo lường</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./quy-luat/"><div class="glow"></div><div class="icon">🔍</div><h2 class="name">Quy Luật Vui</h2><p class="desc">Tìm số hoặc hình còn thiếu trong dãy số, dãy hình và dãy chữ. Luyện quan sát, tính toán và suy luận.</p><div class="meta"><span class="tag primary">Quy luật</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./tien-mua-sam/"><div class="glow"></div><div class="icon">💰</div><h2 class="name">Tiền &amp; Mua Sắm</h2><p class="desc">Tính tổng tiền, tiền thừa, đủ hay thiếu khi mua hàng; luyện tính toán đời sống và tiết kiệm.</p><div class="meta"><span class="tag primary">Tiền</span><span class="play">Chơi</span></div></a>
+        <a class="card" data-group="primary" href="./thi-nghiem/"><div class="glow"></div><div class="icon">🔬</div><h2 class="name">Thí Nghiệm Tại Nhà</h2><p class="desc">Dự đoán – quan sát – kết luận qua 12 thí nghiệm an toàn, có hướng dẫn làm thử ở nhà cùng ba mẹ.</p><div class="meta"><span class="tag primary">Thí nghiệm</span><span class="play">Chơi</span></div></a>
       </div>
     </section>
 

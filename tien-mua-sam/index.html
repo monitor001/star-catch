@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script src="../shared/audio-rate-sync.js?v=1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tiền &amp; Mua Sắm</title>
+  <link rel="stylesheet" href="../shared/learning-quiz.css?v=1" />
+  <script src="../shared/tts-bridge.js?v=4"></script>
+  <script src="../shared/compact.js?v=20261224"></script>
+</head>
+<body style="--g1:#ffd36e;--g2:#f59e0b;--ink:#5a2a00;">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>💰 Tiền &amp; Mua Sắm</h1>
+    <p class="sub">Tính tổng tiền, tiền thừa và biết đủ hay thiếu — dành cho bé 6–11 tuổi.</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🚀 Cấp: <b id="level">1</b></div>
+    </div>
+    <div class="card">
+      <div class="qbox">
+        <div class="label" id="qLabel">Bé hãy tính giúp mẹ nhé!</div>
+        <div class="question" id="question">Bút chì 5.000đ và vở 12.000đ. Tổng cộng bao nhiêu?</div>
+        <div class="visual" id="visual" hidden></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Chọn đáp án đúng nhé!</div>
+      <div class="explain" id="explain" hidden></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn-main" id="nextBtn" type="button">Câu mới ➡️</button>
+    </div>
+    <div class="note">Mẹo: tính từng món, rồi cộng lại. Khi đưa tiền, lấy số tiền đưa trừ tổng tiền hàng để biết tiền thừa.</div>
+  </div>
+
+  <script>
+    window.LEARNING_QUIZ = (() => {
+      const V = (emoji) => `<div class="big">${emoji}</div>`;
+      const list = (...items) => `<div class="item-list">${items.map(([icon, name, price]) => `<div class="item-line"><span>${icon} ${name}</span><b>${price}</b></div>`).join('')}</div>`;
+      const Q = (label, prompt, ans, wrong, explain, visual) => ({ label, prompt, ans, wrong, explain, visual });
+
+      const LEVEL_1 = [
+        Q('🧾 Tính tổng', 'Bút chì 5.000đ và quyển vở 12.000đ. Mua cả hai hết bao nhiêu?', '17.000đ', ['16.000đ', '18.000đ', '7.000đ'], '5.000 + 12.000 = 17.000đ.', list(['✏️', 'Bút chì', '5.000đ'], ['📘', 'Quyển vở', '12.000đ'])),
+        Q('💵 Tiền thừa', 'Có 20.000đ, mua bánh 8.000đ. Còn lại bao nhiêu?', '12.000đ', ['10.000đ', '8.000đ', '28.000đ'], '20.000 − 8.000 = 12.000đ.', list(['🍰', 'Cái bánh', '8.000đ'])),
+        Q('🧾 Tính tổng', 'Nước 10.000đ và bánh 12.000đ. Tổng cộng bao nhiêu?', '22.000đ', ['20.000đ', '24.000đ', '2.000đ'], '10.000 + 12.000 = 22.000đ.', list(['🥤', 'Nước', '10.000đ'], ['🍪', 'Bánh', '12.000đ'])),
+        Q('💵 Tiền thừa', 'Có 50.000đ, mua sách 30.000đ. Còn lại bao nhiêu?', '20.000đ', ['10.000đ', '30.000đ', '80.000đ'], '50.000 − 30.000 = 20.000đ.', list(['📚', 'Quyển sách', '30.000đ'])),
+        Q('🍬 Nhân đôi', 'Một gói kẹo 3.000đ. Hai gói kẹo giá bao nhiêu?', '6.000đ', ['3.000đ', '5.000đ', '9.000đ'], '3.000 × 2 = 6.000đ.', list(['🍬', 'Gói kẹo', '3.000đ'])),
+        Q('🖊️ Nhân ba', 'Mỗi cây bút 4.000đ. Ba cây bút giá bao nhiêu?', '12.000đ', ['8.000đ', '7.000đ', '16.000đ'], '4.000 × 3 = 12.000đ.', list(['🖊️', 'Cây bút', '4.000đ'])),
+        Q('💵 Tiền thừa', 'Có 15.000đ, mua kẹo 2.000đ. Còn lại bao nhiêu?', '13.000đ', ['12.000đ', '17.000đ', '3.000đ'], '15.000 − 2.000 = 13.000đ.', list(['🍬', 'Kẹo', '2.000đ'])),
+        Q('🍎 Tính tổng', 'Táo 7.000đ và cam 8.000đ. Tổng cộng bao nhiêu?', '15.000đ', ['14.000đ', '16.000đ', '1.000đ'], '7.000 + 8.000 = 15.000đ.', list(['🍎', 'Quả táo', '7.000đ'], ['🍊', 'Quả cam', '8.000đ'])),
+        Q('📘 Nhân bốn', 'Mỗi quyển vở 8.000đ. Bốn quyển vở giá bao nhiêu?', '32.000đ', ['12.000đ', '24.000đ', '40.000đ'], '8.000 × 4 = 32.000đ.', list(['📘', 'Quyển vở', '8.000đ'])),
+        Q('💵 Tiền thừa', 'Có 100.000đ, mua một món 25.000đ. Còn lại bao nhiêu?', '75.000đ', ['65.000đ', '25.000đ', '125.000đ'], '100.000 − 25.000 = 75.000đ.', V('💵')),
+      ];
+
+      const LEVEL_2 = [
+        Q('💵 Tiền thừa', 'Sữa 15.000đ và táo 10.000đ. Đưa 50.000đ, được trả lại bao nhiêu?', '25.000đ', ['15.000đ', '35.000đ', '40.000đ'], '15.000 + 10.000 = 25.000đ; 50.000 − 25.000 = 25.000đ.', list(['🥛', 'Hộp sữa', '15.000đ'], ['🍎', 'Quả táo', '10.000đ'])),
+        Q('💵 Tiền thừa', 'Mua hai hộp màu, mỗi hộp 18.000đ. Đưa 50.000đ, được trả lại bao nhiêu?', '14.000đ', ['18.000đ', '32.000đ', '36.000đ'], '18.000 × 2 = 36.000đ; 50.000 − 36.000 = 14.000đ.', list(['🎨', 'Hộp màu', '18.000đ'])),
+        Q('💵 Tiền thừa', 'Có 40.000đ, mua vở 12.000đ và bút 5.000đ. Còn lại bao nhiêu?', '23.000đ', ['17.000đ', '27.000đ', '33.000đ'], '12.000 + 5.000 = 17.000đ; 40.000 − 17.000 = 23.000đ.', list(['📘', 'Quyển vở', '12.000đ'], ['🖊️', 'Cây bút', '5.000đ'])),
+        Q('💵 Tiền thừa', 'Ba quyển vở, mỗi quyển 8.000đ. Đưa 30.000đ, được trả lại bao nhiêu?', '6.000đ', ['24.000đ', '8.000đ', '4.000đ'], '8.000 × 3 = 24.000đ; 30.000 − 24.000 = 6.000đ.', list(['📘', 'Quyển vở', '8.000đ'])),
+        Q('💵 Tiền thừa', 'Có 25.000đ, mua bánh 12.000đ và nước 10.000đ. Còn lại bao nhiêu?', '3.000đ', ['2.000đ', '13.000đ', '7.000đ'], '12.000 + 10.000 = 22.000đ; 25.000 − 22.000 = 3.000đ.', list(['🍪', 'Bánh', '12.000đ'], ['🥤', 'Nước', '10.000đ'])),
+        Q('🏷️ Giảm giá', 'Một món đồ giá 20.000đ, được giảm 5.000đ. Còn phải trả bao nhiêu?', '15.000đ', ['25.000đ', '10.000đ', '5.000đ'], '20.000 − 5.000 = 15.000đ.', list(['🏷️', 'Món đồ', '20.000đ'], ['🔻', 'Giảm giá', '5.000đ'])),
+        Q('💵 Tiền thừa', 'Hai gói kẹo, mỗi gói 7.000đ. Đưa 20.000đ, được trả lại bao nhiêu?', '6.000đ', ['14.000đ', '7.000đ', '4.000đ'], '7.000 × 2 = 14.000đ; 20.000 − 14.000 = 6.000đ.', list(['🍬', 'Gói kẹo', '7.000đ'])),
+        Q('🧾 Tính tổng', 'Một hộp sữa 15.000đ và hai quả táo, mỗi quả 5.000đ. Tổng cộng bao nhiêu?', '25.000đ', ['20.000đ', '30.000đ', '22.000đ'], '5.000 × 2 = 10.000đ; 15.000 + 10.000 = 25.000đ.', list(['🥛', 'Hộp sữa', '15.000đ'], ['🍎', 'Quả táo', '5.000đ'])),
+        Q('🤔 Đủ hay thiếu?', 'Có 50.000đ, muốn mua sách 45.000đ. Điều nào đúng?', 'Còn 5.000đ', ['Thiếu 5.000đ', 'Còn 10.000đ', 'Vừa đủ'], '50.000 − 45.000 = 5.000đ, nên còn 5.000đ.', list(['📚', 'Quyển sách', '45.000đ'])),
+        Q('💵 Tiền thừa', 'Năm quyển vở, mỗi quyển 6.000đ. Đưa 50.000đ, được trả lại bao nhiêu?', '20.000đ', ['30.000đ', '10.000đ', '15.000đ'], '6.000 × 5 = 30.000đ; 50.000 − 30.000 = 20.000đ.', list(['📘', 'Quyển vở', '6.000đ'])),
+      ];
+
+      const LEVEL_3 = [
+        Q('💵 Tiền thừa', 'Có 100.000đ, mua sách 45.000đ và bút 15.000đ. Còn lại bao nhiêu?', '40.000đ', ['30.000đ', '60.000đ', '45.000đ'], '45.000 + 15.000 = 60.000đ; 100.000 − 60.000 = 40.000đ.', list(['📚', 'Quyển sách', '45.000đ'], ['🖊️', 'Cây bút', '15.000đ'])),
+        Q('💵 Tiền thừa', 'Hai hộp màu 18.000đ/hộp và một quyển vở 12.000đ. Đưa 100.000đ, được trả lại bao nhiêu?', '52.000đ', ['48.000đ', '58.000đ', '40.000đ'], '18.000 × 2 = 36.000đ; 36.000 + 12.000 = 48.000đ; 100.000 − 48.000 = 52.000đ.', list(['🎨', 'Hộp màu', '18.000đ'], ['📘', 'Quyển vở', '12.000đ'])),
+        Q('💵 Tiền thừa', 'Ba quyển vở, mỗi quyển 8.000đ. Đưa 50.000đ, được trả lại bao nhiêu?', '26.000đ', ['24.000đ', '34.000đ', '16.000đ'], '8.000 × 3 = 24.000đ; 50.000 − 24.000 = 26.000đ.', list(['📘', 'Quyển vở', '8.000đ'])),
+        Q('🤔 Đủ hay thiếu?', 'Có 20.000đ, muốn mua hai gói bánh, mỗi gói 12.000đ. Điều nào đúng?', 'Thiếu 4.000đ', ['Còn 4.000đ', 'Thiếu 2.000đ', 'Vừa đủ'], '12.000 × 2 = 24.000đ; 24.000 − 20.000 = 4.000đ, nên thiếu 4.000đ.', list(['🍪', 'Gói bánh', '12.000đ'])),
+        Q('🏷️ Giảm giá', 'Bốn hộp sữa, mỗi hộp 15.000đ, được giảm tất cả 10.000đ. Tổng phải trả là bao nhiêu?', '50.000đ', ['60.000đ', '40.000đ', '70.000đ'], '15.000 × 4 = 60.000đ; 60.000 − 10.000 = 50.000đ.', list(['🥛', 'Hộp sữa', '15.000đ'], ['🏷️', 'Giảm giá', '10.000đ'])),
+        Q('🐷 Tiết kiệm', 'Mỗi ngày bé tiết kiệm 5.000đ. Sau 6 ngày, bé có bao nhiêu?', '30.000đ', ['25.000đ', '11.000đ', '40.000đ'], '5.000 × 6 = 30.000đ.', V('🐷')),
+        Q('🧾 Tính tổng', 'Hai cây bút, mỗi cây 9.000đ và một quyển vở 14.000đ. Tổng cộng bao nhiêu?', '32.000đ', ['28.000đ', '36.000đ', '23.000đ'], '9.000 × 2 = 18.000đ; 18.000 + 14.000 = 32.000đ.', list(['🖊️', 'Cây bút', '9.000đ'], ['📘', 'Quyển vở', '14.000đ'])),
+        Q('💵 Tiền thừa', 'Có 80.000đ, mua ba quyển sách, mỗi quyển 25.000đ. Còn lại bao nhiêu?', '5.000đ', ['15.000đ', '10.000đ', '20.000đ'], '25.000 × 3 = 75.000đ; 80.000 − 75.000 = 5.000đ.', list(['📚', 'Quyển sách', '25.000đ'])),
+        Q('💵 Tiền thừa', 'Hai hộp bánh, mỗi hộp 22.000đ. Đưa 50.000đ, được trả lại bao nhiêu?', '6.000đ', ['44.000đ', '4.000đ', '8.000đ'], '22.000 × 2 = 44.000đ; 50.000 − 44.000 = 6.000đ.', list(['🍪', 'Hộp bánh', '22.000đ'])),
+        Q('💵 Tiền thừa', 'Có 50.000đ, mua táo 18.000đ và cam 17.000đ. Còn lại bao nhiêu?', '15.000đ', ['25.000đ', '35.000đ', '5.000đ'], '18.000 + 17.000 = 35.000đ; 50.000 − 35.000 = 15.000đ.', list(['🍎', 'Táo', '18.000đ'], ['🍊', 'Cam', '17.000đ'])),
+      ];
+
+      function makeQuestion(level, state) {
+        const pool = level >= 3 ? LEVEL_3 : level === 2 ? LEVEL_2 : LEVEL_1;
+        let q = null;
+        for (let i = 0; i < 10; i += 1) {
+          q = pool[Math.floor(Math.random() * pool.length)];
+          if (q.prompt !== state.lastPrompt) break;
+        }
+        return { ...q, key: q.prompt, options: [q.ans, ...q.wrong], speech: q.prompt };
+      }
+
+      return {
+        title: 'Tiền & Mua Sắm',
+        bestKey: 'tien-mua-sam-best-v1',
+        levels: 3,
+        perLevel: 4,
+        makeQuestion,
+      };
+    })();
+  </script>
+  <script src="../shared/learning-quiz.js?v=1"></script>
+</body>
+</html>

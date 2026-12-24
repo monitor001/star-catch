@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script src="../shared/audio-rate-sync.js?v=1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đo Lường Vui</title>
+  <link rel="stylesheet" href="../shared/learning-quiz.css?v=1" />
+  <script src="../shared/tts-bridge.js?v=4"></script>
+  <script src="../shared/compact.js?v=20261224"></script>
+</head>
+<body style="--g1:#6ed0ff;--g2:#3f8fe8;--ink:#16324a;">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>📏 Đo Lường Vui</h1>
+    <p class="sub">Đọc và tính với cm, m, kg, g, ml, l và giờ — dành cho bé 6–11 tuổi.</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🚀 Cấp: <b id="level">1</b></div>
+    </div>
+    <div class="card">
+      <div class="qbox">
+        <div class="label" id="qLabel">Bé hãy chọn đáp án đúng!</div>
+        <div class="question" id="question">1 m = ? cm</div>
+        <div class="visual" id="visual" hidden></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Chọn đáp án đúng nhé!</div>
+      <div class="explain" id="explain" hidden></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn-main" id="nextBtn" type="button">Câu mới ➡️</button>
+    </div>
+    <div class="note">Mẹo: đọc kỹ đơn vị trước khi tính. Có thể mang thước, cân hoặc cốc đong ra để đo thử cùng ba mẹ.</div>
+  </div>
+
+  <script>
+    window.LEARNING_QUIZ = (() => {
+      const V = (emoji) => `<div class="big">${emoji}</div>`;
+      const Q = (label, prompt, ans, wrong, explain, visual) => ({ label, prompt, ans, wrong, explain, visual });
+
+      const LEVEL_1 = [
+        Q('📏 Đơn vị đo', '1 m = ? cm', '100 cm', ['10 cm', '1 000 cm', '60 cm'], '1 mét bằng 100 xăng-ti-mét.', V('📏')),
+        Q('⚖️ Đơn vị đo', '1 kg = ? g', '1 000 g', ['100 g', '10 g', '10 000 g'], '1 ki-lô-gam bằng 1 000 gam.', V('⚖️')),
+        Q('🥤 Đơn vị đo', '1 l = ? ml', '1 000 ml', ['100 ml', '10 ml', '10000 ml'], '1 lít bằng 1 000 mi-li-lít.', V('🥤')),
+        Q('⏰ Đơn vị đo', '1 giờ = ? phút', '60 phút', ['30 phút', '100 phút', '24 phút'], '1 giờ có 60 phút.', V('⏰')),
+        Q('📏 So sánh độ dài', 'Cây bút dài 18 cm, cái thước dài 30 cm. Thước dài hơn bút bao nhiêu?', '12 cm', ['48 cm', '18 cm', '8 cm'], '30 − 18 = 12 cm.', V('📏')),
+        Q('⚖️ Khối lượng', 'Một bao gạo nặng 5 kg, bán đi 2 kg. Còn lại bao nhiêu?', '3 kg', ['7 kg', '2 kg', '4 kg'], '5 − 2 = 3 kg.', V('⚖️')),
+        Q('🥤 Dung tích', 'Một chai có 500 ml, thêm 500 ml nữa. Tất cả bao nhiêu?', '1 000 ml', ['500 ml', '250 ml', '1 500 ml'], '500 + 500 = 1 000 ml.', V('🥤')),
+        Q('⚖️ Khối lượng', 'Một quả táo nặng 150 g. Hai quả táo nặng bao nhiêu?', '300 g', ['150 g', '250 g', '450 g'], '150 + 150 = 300 g.', V('🍎')),
+        Q('📏 Độ dài', 'Một đoạn dây dài 8 cm, cắt bớt 3 cm. Còn lại bao nhiêu?', '5 cm', ['4 cm', '6 cm', '11 cm'], '8 − 3 = 5 cm.', V('✂️')),
+        Q('⚖️ Chia đều', 'Hai quả bí giống nhau nặng tất cả 600 g. Mỗi quả nặng bao nhiêu?', '300 g', ['600 g', '200 g', '400 g'], '600 : 2 = 300 g.', V('🎃')),
+      ];
+
+      const LEVEL_2 = [
+        Q('📏 Đổi đơn vị', '1 m 20 cm = ? cm', '120 cm', ['102 cm', '20 cm', '1 200 cm'], '1 m = 100 cm, thêm 20 cm được 120 cm.', V('📏')),
+        Q('⚖️ Đổi đơn vị', '2 kg 500 g = ? g', '2 500 g', ['250 g', '2 050 g', '25 000 g'], '2 kg = 2 000 g, thêm 500 g được 2 500 g.', V('⚖️')),
+        Q('🥤 Đổi đơn vị', '3 l 250 ml = ? ml', '3 250 ml', ['325 ml', '3 025 ml', '3 500 ml'], '3 l = 3 000 ml, thêm 250 ml được 3 250 ml.', V('🥤')),
+        Q('🥤 Dung tích', 'Một bình có 2 l nước, đã uống 750 ml. Còn lại bao nhiêu?', '1 250 ml', ['750 ml', '1 750 ml', '2 750 ml'], '2 l = 2 000 ml; 2 000 − 750 = 1 250 ml.', V('🥤')),
+        Q('📏 Độ dài', 'Đoạn đường dài 1 km 200 m, bé đã đi 600 m. Còn bao xa?', '600 m', ['1 800 m', '1 200 m', '500 m'], '1 km 200 m = 1 200 m; 1 200 − 600 = 600 m.', V('🚶')),
+        Q('⚖️ Khối lượng', 'Một gói đường 500 g, đã dùng 150 g. Còn lại bao nhiêu?', '350 g', ['650 g', '150 g', '450 g'], '500 − 150 = 350 g.', V('🍬')),
+        Q('⏰ Thời gian', 'Mỗi ngày bé ngủ 9 giờ. Hai ngày bé ngủ bao nhiêu giờ?', '18 giờ', ['9 giờ', '12 giờ', '20 giờ'], '9 × 2 = 18 giờ.', V('🛏️')),
+        Q('🥤 Dung tích', 'Một can có 4 l nước. Rót ra 3 chai, mỗi chai 500 ml. Can còn bao nhiêu?', '2 500 ml', ['1 500 ml', '3 500 ml', '2 000 ml'], '3 chai = 1 500 ml; 4 l = 4 000 ml; 4 000 − 1 500 = 2 500 ml.', V('🥤')),
+        Q('📏 So sánh', 'Cái bàn dài 1 m 30 cm, cái ghế cao 60 cm. Bàn dài hơn ghế bao nhiêu?', '70 cm', ['1 m 90 cm', '80 cm', '30 cm'], '1 m 30 cm = 130 cm; 130 − 60 = 70 cm.', V('🪑')),
+        Q('⚖️ Khối lượng', 'Ba gói bánh, mỗi gói 250 g. Tất cả nặng bao nhiêu?', '750 g', ['500 g', '1 000 g', '650 g'], '250 × 3 = 750 g.', V('🍪')),
+      ];
+
+      const LEVEL_3 = [
+        Q('🥤 Bài toán nhiều bước', 'Một bể có 5 l nước. Buổi sáng dùng 1 l 500 ml, buổi chiều dùng 1 l 250 ml. Còn lại bao nhiêu?', '2 l 250 ml', ['2 l 750 ml', '3 l 750 ml', '1 l 250 ml'], '5 l = 5 000 ml; 5 000 − 1 500 − 1 250 = 2 250 ml = 2 l 250 ml.', V('🪣')),
+        Q('📏 Bài toán nhiều bước', 'Một cuộn dây dài 3 m. Cắt 4 đoạn, mỗi đoạn 50 cm. Còn lại bao nhiêu?', '1 m', ['2 m', '2 m 50 cm', '50 cm'], '4 × 50 cm = 200 cm; 3 m = 300 cm; 300 − 200 = 100 cm = 1 m.', V('🧵')),
+        Q('⚖️ Bài toán nhiều bước', 'Mẹ mua 2 kg 500 g bột. Làm bánh hết 1 200 g. Còn lại bao nhiêu gam?', '1 300 g', ['1 200 g', '1 500 g', '3 700 g'], '2 kg 500 g = 2 500 g; 2 500 − 1 200 = 1 300 g.', V('🍰')),
+        Q('🥤 Bài toán nhiều bước', 'Một bình có 1 l 500 ml nước. Rót đầy 6 cốc, mỗi cốc 200 ml. Bình còn bao nhiêu?', '300 ml', ['200 ml', '400 ml', '6 000 ml'], '6 × 200 = 1 200 ml; 1 500 − 1 200 = 300 ml.', V('🥛')),
+        Q('📏 Bài toán nhiều bước', 'Quãng đường dài 2 km 400 m. Bé đi bộ được 1 km 750 m. Còn phải đi bao xa?', '650 m', ['1 650 m', '750 m', '550 m'], '2 km 400 m = 2 400 m; 1 km 750 m = 1 750 m; 2 400 − 1 750 = 650 m.', V('🚶')),
+        Q('⚖️ Bài toán nhiều bước', 'Mỗi hộp nặng 375 g. Bốn hộp nặng bao nhiêu?', '1 500 g', ['1 000 g', '1 300 g', '1 750 g'], '375 × 4 = 1 500 g.', V('📦')),
+        Q('🥤 Bài toán nhiều bước', 'Một bình 3 l đã có 1 l 250 ml. Cần thêm bao nhiêu ml để đầy bình?', '1 750 ml', ['1 250 ml', '2 750 ml', '750 ml'], '3 l = 3 000 ml; 3 000 − 1 250 = 1 750 ml.', V('🫗')),
+        Q('📏 Bài toán nhiều bước', 'Bé chạy 2 vòng, mỗi vòng dài 150 m. Bé chạy được bao nhiêu mét?', '300 m', ['150 m', '450 m', '3 000 m'], '150 × 2 = 300 m.', V('🏃')),
+        Q('⚖️ Đổi đơn vị', 'Một cái cân chỉ 2 kg 50 g. Đổi ra gam là bao nhiêu?', '2 050 g', ['250 g', '2 500 g', '20 500 g'], '2 kg = 2 000 g; thêm 50 g được 2 050 g.', V('⚖️')),
+        Q('🥤 Năm bạn', 'Năm bạn, mỗi bạn uống 200 ml nước. Tất cả uống bao nhiêu?', '1 000 ml', ['500 ml', '1 500 ml', '100 ml'], '5 × 200 = 1 000 ml.', V('🥤')),
+      ];
+
+      function makeQuestion(level, state) {
+        const pool = level >= 3 ? LEVEL_3 : level === 2 ? LEVEL_2 : LEVEL_1;
+        let q = null;
+        for (let i = 0; i < 10; i += 1) {
+          q = pool[Math.floor(Math.random() * pool.length)];
+          if (q.prompt !== state.lastPrompt) break;
+        }
+        return { ...q, key: q.prompt, options: [q.ans, ...q.wrong], speech: q.prompt };
+      }
+
+      return {
+        title: 'Đo Lường Vui',
+        bestKey: 'do-luong-best-v1',
+        levels: 3,
+        perLevel: 4,
+        makeQuestion,
+      };
+    })();
+  </script>
+  <script src="../shared/learning-quiz.js?v=1"></script>
+</body>
+</html>

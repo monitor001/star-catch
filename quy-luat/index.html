@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script src="../shared/audio-rate-sync.js?v=1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quy Luật Vui</title>
+  <link rel="stylesheet" href="../shared/learning-quiz.css?v=1" />
+  <script src="../shared/tts-bridge.js?v=4"></script>
+  <script src="../shared/compact.js?v=20261224"></script>
+</head>
+<body style="--g1:#b79cff;--g2:#6d28d9;--ink:#2b1a5a;">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="../" aria-label="Về Game Box">← Game Box</a>
+      <button class="mute-btn" id="muteBtn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true">🔊</button>
+    </div>
+
+    <h1>🔍 Quy Luật Vui</h1>
+    <p class="sub">Tìm số hoặc hình còn thiếu trong dãy — dành cho bé 6–11 tuổi.</p>
+    <div class="hud">
+      <div class="pill">⭐ Điểm: <b id="score">0</b></div>
+      <div class="pill">🏆 Kỷ lục: <b id="best">0</b></div>
+      <div class="pill">🚀 Cấp: <b id="level">1</b></div>
+    </div>
+    <div class="card">
+      <div class="qbox">
+        <div class="label" id="qLabel">Quy luật tiếp theo là gì?</div>
+        <div class="question" id="question">2, 4, 6, 8, ?</div>
+        <div class="visual" id="visual" hidden></div>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="msg" id="msg">Chọn đáp án đúng nhé!</div>
+      <div class="explain" id="explain" hidden></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-speak" id="replayBtn" type="button">🔊 Nghe lại</button>
+      <button class="btn btn-main" id="nextBtn" type="button">Câu mới ➡️</button>
+    </div>
+    <div class="note">Mẹo: tìm xem dãy đang tăng, giảm, lặp lại hay gấp đôi. Có thể dùng nút hoặc que tính để xếp lại dãy.</div>
+  </div>
+
+  <script>
+    window.LEARNING_QUIZ = (() => {
+      const V = (emoji) => `<div class="big">${emoji}</div>`;
+      const S = (text) => `<div class="seq">${text}</div>`;
+      const Q = (label, prompt, ans, wrong, explain, visual) => ({ label, prompt, ans, wrong, explain, visual });
+
+      const LEVEL_1 = [
+        Q('🔢 Số tiếp theo', '2, 4, 6, 8, ?', '10', ['9', '11', '12'], 'Mỗi số tăng thêm 2: 8 + 2 = 10.', V('🔢')),
+        Q('🔢 Số tiếp theo', '5, 10, 15, 20, ?', '25', ['21', '24', '30'], 'Mỗi số tăng thêm 5: 20 + 5 = 25.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 3, 5, 7, ?', '9', ['8', '10', '11'], 'Đây là các số lẻ tăng dần 2: 7 + 2 = 9.', V('🔢')),
+        Q('🔢 Số tiếp theo', '20, 18, 16, 14, ?', '12', ['10', '13', '15'], 'Mỗi số giảm đi 2: 14 − 2 = 12.', V('🔢')),
+        Q('🔢 Số tiếp theo', '3, 6, 9, 12, ?', '15', ['13', '14', '16'], 'Mỗi số tăng thêm 3: 12 + 3 = 15.', V('🔢')),
+        Q('🔢 Số tiếp theo', '10, 20, 30, 40, ?', '50', ['41', '45', '60'], 'Mỗi số tăng thêm 10: 40 + 10 = 50.', V('🔢')),
+        Q('🎨 Hình tiếp theo', 'Hình nào tiếp theo?', '🔴', ['🔵', '🟢', '🟡'], 'Hình lặp lại theo cặp đỏ – xanh, nên sau xanh là đỏ.', S('🔴 🔵 🔴 🔵 ❓')),
+        Q('🎨 Hình tiếp theo', 'Hình nào tiếp theo?', '⭐', ['🌙', '☀️', '🌟'], 'Hình lặp lại theo cặp ngôi sao – mặt trăng.', S('⭐ 🌙 ⭐ 🌙 ❓')),
+        Q('🎨 Hình tiếp theo', 'Hình nào tiếp theo?', '🟩', ['🟨', '🟥', '🟦'], 'Hình lặp lại theo cặp xanh lá – vàng.', S('🟩 🟨 🟩 🟨 ❓')),
+        Q('🔤 Chữ tiếp theo', 'A, B, A, B, ?', 'A', ['B', 'C', 'D'], 'Chữ lặp lại theo cặp A – B.', V('🔤')),
+      ];
+
+      const LEVEL_2 = [
+        Q('🔢 Số tiếp theo', '2, 4, 8, 16, ?', '32', ['24', '20', '30'], 'Mỗi số gấp đôi số trước: 16 × 2 = 32.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 4, 9, 16, ?', '25', ['20', '24', '36'], 'Các số là 1×1, 2×2, 3×3, 4×4; tiếp theo là 5×5 = 25.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 2, 4, 7, 11, ?', '16', ['14', '15', '17'], 'Khoảng cách tăng dần: +1, +2, +3, +4, +5; 11 + 5 = 16.', V('🔢')),
+        Q('🔢 Số tiếp theo', '100, 90, 80, 70, ?', '60', ['50', '65', '75'], 'Mỗi số giảm 10: 70 − 10 = 60.', V('🔢')),
+        Q('🔢 Số tiếp theo', '3, 6, 12, 24, ?', '48', ['36', '30', '42'], 'Mỗi số gấp đôi số trước: 24 × 2 = 48.', V('🔢')),
+        Q('🔢 Dãy Fibonacci', '1, 1, 2, 3, 5, 8, ?', '13', ['10', '11', '12'], 'Mỗi số bằng tổng hai số trước: 5 + 8 = 13.', V('🔢')),
+        Q('🎨 Hình tiếp theo', 'Hình nào tiếp theo?', '🔺', ['🔵', '🟢', '🟨'], 'Mẫu lặp 2 tam giác rồi 1 hình tròn.', S('🔺 🔺 🔵 🔺 🔺 🔵 ❓')),
+        Q('🔤 Chữ và số', '1, A, 2, B, 3, ?', 'C', ['D', 'A', '4'], 'Số và chữ xen kẽ; chữ cái tăng dần A, B, C.', V('🔤')),
+        Q('🔢 Số tiếp theo', '20, 17, 14, 11, ?', '8', ['9', '7', '10'], 'Mỗi số giảm 3: 11 − 3 = 8.', V('🔢')),
+        Q('🔢 Số tiếp theo', '2, 3, 5, 8, 12, ?', '17', ['16', '18', '15'], 'Khoảng cách tăng dần: +1, +2, +3, +4, +5; 12 + 5 = 17.', V('🔢')),
+      ];
+
+      const LEVEL_3 = [
+        Q('🔢 Số tiếp theo', '1, 3, 6, 10, 15, ?', '21', ['18', '20', '22'], 'Cộng lần lượt 2, 3, 4, 5, 6: 15 + 6 = 21.', V('🔢')),
+        Q('🔢 Số tiếp theo', '5, 10, 20, 40, ?', '80', ['60', '70', '100'], 'Mỗi số gấp đôi số trước: 40 × 2 = 80.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 2, 6, 24, ?', '120', ['48', '96', '60'], 'Nhân lần lượt 2, 3, 4, 5: 24 × 5 = 120.', V('🔢')),
+        Q('🔢 Số tiếp theo', '81, 27, 9, 3, ?', '1', ['0', '2', '3'], 'Mỗi số chia 3: 3 : 3 = 1.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 4, 9, 16, 25, ?', '36', ['30', '35', '49'], 'Các số là bình phương 1×1, 2×2,... 6×6 = 36.', V('🔢')),
+        Q('🔢 Số tiếp theo', '2, 5, 11, 23, ?', '47', ['35', '46', '48'], 'Mỗi số bằng số trước × 2 + 1: 23 × 2 + 1 = 47.', V('🔢')),
+        Q('🔢 Số tiếp theo', '1, 2, 4, 7, 11, 16, ?', '22', ['20', '21', '23'], 'Cộng lần lượt 1, 2, 3, 4, 5, 6: 16 + 6 = 22.', V('🔢')),
+        Q('🎨 Hình tiếp theo', 'Hình nào tiếp theo?', '🔴', ['🔵', '🟢', '🟠'], 'Mẫu lặp 1 đỏ rồi 2 xanh.', S('🔴 🔵 🔵 🔴 🔵 🔵 ❓')),
+        Q('🔢 Dãy cộng dồn', '3, 4, 7, 11, 18, ?', '29', ['25', '28', '30'], 'Mỗi số bằng tổng hai số trước: 11 + 18 = 29.', V('🔢')),
+        Q('🔢 Số tiếp theo', '64, 32, 16, 8, ?', '4', ['6', '2', '0'], 'Mỗi số giảm một nửa: 8 : 2 = 4.', V('🔢')),
+      ];
+
+      function makeQuestion(level, state) {
+        const pool = level >= 3 ? LEVEL_3 : level === 2 ? LEVEL_2 : LEVEL_1;
+        let q = null;
+        for (let i = 0; i < 10; i += 1) {
+          q = pool[Math.floor(Math.random() * pool.length)];
+          if (q.prompt !== state.lastPrompt) break;
+        }
+        return { ...q, key: q.prompt, options: [q.ans, ...q.wrong], speech: q.prompt };
+      }
+
+      return {
+        title: 'Quy Luật Vui',
+        bestKey: 'quy-luat-best-v1',
+        levels: 3,
+        perLevel: 4,
+        makeQuestion,
+      };
+    })();
+  </script>
+  <script src="../shared/learning-quiz.js?v=1"></script>
+</body>
+</html>

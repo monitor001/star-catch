@@ -1,0 +1,176 @@
+/* Khung chung cho các game học tập 6–11 tuổi trong Góc Game Vui.
+   Mỗi game đặt biến màu trên <body>: --g1, --g2, --accent, --accent2, --ink. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100dvh; overflow-x: hidden; }
+body {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px 12px 18px;
+  background: linear-gradient(180deg, var(--g1), var(--g2));
+  color: var(--ink, #16324a);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+}
+[hidden] { display: none !important; }
+.wrap { width: min(620px, 100%); text-align: center; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.back-btn, .mute-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  background: #ffffffee;
+  color: #1b4f82;
+  border: 2px solid #ffffff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
+  touch-action: manipulation;
+}
+.back-btn { padding: 8px 16px; text-decoration: none; white-space: nowrap; }
+.mute-btn { min-width: 44px; padding: 8px 12px; font-size: 18px; }
+.back-btn:active, .mute-btn:active { transform: scale(0.97); }
+.mute-btn[aria-pressed="false"] { opacity: 0.82; background: #e8f1f8; }
+h1 { margin: 0 0 2px; font-size: clamp(24px, 6vw, 36px); color: #fff; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.18); }
+.sub { margin: 0 0 8px; color: #f3fbff; font-size: 14px; font-weight: 600; }
+.hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+.pill {
+  background: #ffffffeb;
+  border: 2px solid #fff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+.pill b { color: #1f7ad6; }
+.card {
+  background: #fffffff2;
+  border-radius: 24px;
+  padding: 18px 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+  border: 2px solid #fff;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.qbox {
+  background: linear-gradient(180deg, #fff9d9, #ffeaa7);
+  border: 2px solid #ffd86a;
+  border-radius: 20px;
+  padding: 15px 12px;
+  margin-bottom: 14px;
+}
+.label { font-size: 13px; font-weight: 800; color: #8a5a00; margin-bottom: 6px; }
+.question { font-size: clamp(20px, 5.4vw, 30px); font-weight: 900; color: #243f66; line-height: 1.35; }
+.visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #334e78;
+}
+.visual .big { font-size: 46px; line-height: 1; }
+.visual .seq { font-size: clamp(25px, 7vw, 40px); font-weight: 900; letter-spacing: 0.05em; }
+.visual .item-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(100%, 380px);
+  background: #ffffffcc;
+  border: 1px solid #f1d58a;
+  border-radius: 12px;
+  padding: 7px 10px;
+  text-align: left;
+}
+.visual .item-line b { color: #b45309; }
+.visual .item-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ans {
+  border: 2px solid #cfe4fb;
+  border-radius: 16px;
+  padding: 13px 10px;
+  font-family: inherit;
+  font-size: clamp(17px, 4.2vw, 24px);
+  font-weight: 900;
+  cursor: pointer;
+  color: #1f3f66;
+  background: linear-gradient(180deg, #f4fbff, #dcedff);
+  box-shadow: 0 6px 0 #b7d3f2;
+  min-height: 62px;
+  touch-action: manipulation;
+  line-height: 1.25;
+}
+.ans:active { transform: translateY(2px); box-shadow: 0 4px 0 #b7d3f2; }
+.ans.good { background: linear-gradient(180deg, #d9ffd9, #9ff0a8); border-color: #8be09a; box-shadow: 0 6px 0 #7bcf89; color: #1f6a38; }
+.ans.bad { background: linear-gradient(180deg, #ffe0e0, #ffbcbc); border-color: #f3a6a6; box-shadow: 0 6px 0 #e39a9a; color: #8a2a2a; }
+.ans[disabled] { cursor: default; }
+.msg { min-height: 28px; margin-top: 12px; font-size: 17px; font-weight: 800; color: #2f5f8f; }
+.explain {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #eefaf2;
+  border: 1px solid #b7e4c7;
+  color: #1f5b36;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+.home-box {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f0fdf4, #dcfce7);
+  border: 2px dashed #86efac;
+  color: #14532d;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.home-box strong { display: block; margin-bottom: 3px; font-size: 14px; }
+.row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: none;
+  background: #fff;
+  color: #1e3a5f;
+  font: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.12);
+  min-height: 48px;
+}
+.btn-main { background: linear-gradient(180deg, #ffe28a, #ffbf47); color: #3a2400; }
+.btn-speak { background: linear-gradient(180deg, #d7f0ff, #a9d8ff); color: #143d66; }
+.btn:active { transform: translateY(1px); }
+.note { margin-top: 10px; color: #f5f8ff; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.level-pill { display: inline-flex; }
+@media (max-width: 560px) {
+  .wrap { padding-top: 2px; }
+  body { padding: 8px 8px 14px; }
+  .card { padding: 12px 10px; border-radius: 20px; }
+  .qbox { padding: 11px 9px; }
+  .answers { gap: 8px; }
+  .ans { min-height: 56px; padding: 10px 7px; font-size: 16px; }
+  .pill { font-size: 12px; padding: 5px 9px; }
+  .btn { padding: 9px 12px; font-size: 14px; }
+  .msg { font-size: 15px; }
+  .question { line-height: 1.3; }
+}
+@media (max-width: 380px) {
+  .answers { grid-template-columns: 1fr; }
+}
